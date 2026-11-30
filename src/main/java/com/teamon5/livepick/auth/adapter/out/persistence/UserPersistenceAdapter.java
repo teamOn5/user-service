@@ -7,8 +7,10 @@ import com.teamon5.livepick.auth.domain.exception.BusinessException;
 import com.teamon5.livepick.auth.domain.model.User;
 import com.teamon5.livepick.auth.domain.model.UserStatus;
 import com.teamon5.livepick.auth.domain.vo.EmailAddress;
+import java.util.Locale;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
@@ -18,6 +20,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class UserPersistenceAdapter implements LoadUserPort, SaveUserPort {
+
+    private static final String ACTIVE_LOGIN_ID_CONSTRAINT = "uk_users_active_login_id";
 
     private final UserJpaRepository userJpaRepository;
 
@@ -52,7 +56,25 @@ public class UserPersistenceAdapter implements LoadUserPort, SaveUserPort {
         try {
             return userJpaRepository.saveAndFlush(UserJpaEntity.fromDomain(user)).toDomain();
         } catch (DataIntegrityViolationException ex) {
-            throw new BusinessException(AuthErrorCode.DUPLICATE_LOGIN_ID);
+            if (isActiveLoginIdConstraintViolation(ex)) {
+                throw new BusinessException(AuthErrorCode.DUPLICATE_LOGIN_ID);
+            }
+            throw ex;
         }
+    }
+
+    private static boolean isActiveLoginIdConstraintViolation(Throwable ex) {
+        for (Throwable current = ex; current != null; current = current.getCause()) {
+            if (current instanceof ConstraintViolationException cve
+                && cve.getConstraintName() != null
+                && cve.getConstraintName().toLowerCase(Locale.ROOT).contains(ACTIVE_LOGIN_ID_CONSTRAINT)) {
+                return true;
+            }
+            if (current.getMessage() != null
+                && current.getMessage().toLowerCase(Locale.ROOT).contains(ACTIVE_LOGIN_ID_CONSTRAINT)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

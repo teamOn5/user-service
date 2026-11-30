@@ -63,6 +63,21 @@ class UserPersistenceAdapterTest {
     }
 
     @Test
+    void rethrowsOtherDataIntegrityViolationsWithoutTranslating() {
+        User domain = User.registerGeneral(
+            "uuid-1", "livepick1", EmailAddress.of("user@example.com"),
+            "$2a$10$hash", "닉네임", UserRole.MEMBER, NOW
+        );
+        DataIntegrityViolationException otherViolation =
+            new DataIntegrityViolationException("uk_users_user_uuid");
+        given(userJpaRepository.saveAndFlush(any(UserJpaEntity.class)))
+            .willThrow(otherViolation);
+
+        assertThatThrownBy(() -> adapter.save(domain))
+            .isSameAs(otherViolation);
+    }
+
+    @Test
     void findActiveByEmailQueriesActiveStatus() {
         UserJpaEntity entity = UserJpaEntity.fromDomain(User.registerGeneral(
             "uuid-1", "livepick1", EmailAddress.of("user@example.com"),
