@@ -13,7 +13,7 @@ public record EmailAddress(String value) {
     private static final int MAX_TOTAL_LENGTH = 254;
     private static final int MAX_LOCAL_LENGTH = 64;
     private static final Pattern ASCII_EMAIL_PATTERN = Pattern.compile(
-        "^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+$"
+        "^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9]+(?:-+[A-Za-z0-9]+)*(?:\\.[A-Za-z0-9]+(?:-+[A-Za-z0-9]+)*)+$"
     );
 
     public EmailAddress {

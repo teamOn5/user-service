@@ -14,8 +14,8 @@ class EmailAddressTest {
 
     @Test
     void normalizesTrimAndLowerCase() {
-        EmailAddress email = EmailAddress.of("  User.Name+Tag@Example.COM  ");
-        assertThat(email.value()).isEqualTo("user.name+tag@example.com");
+        EmailAddress email = EmailAddress.of("  User.Name+Tag@My-Example.COM  ");
+        assertThat(email.value()).isEqualTo("user.name+tag@my-example.com");
     }
 
     @Test
@@ -26,7 +26,7 @@ class EmailAddressTest {
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"   ", "invalid", "a@b", "한글@example.com", "a b@example.com"})
+    @ValueSource(strings = {"   ", "invalid", "a@b", "한글@example.com", "a b@example.com", "a@-example.com", "a@example-.com", "a@example.-com"})
     void rejectsInvalidFormats(String raw) {
         assertThatThrownBy(() -> EmailAddress.of(raw))
             .isInstanceOf(BusinessException.class)
