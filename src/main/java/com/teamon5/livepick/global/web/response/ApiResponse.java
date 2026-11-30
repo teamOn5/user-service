@@ -26,9 +26,13 @@ public record ApiResponse<T>(
     }
 
     public static ApiResponse<Void> error(AuthErrorCode errorCode, String message, List<FieldError> errors) {
+        return error(errorCode.getHttpStatus(), errorCode.name(), message, errors);
+    }
+
+    public static ApiResponse<Void> error(int status, String code, String message, List<FieldError> errors) {
         return new ApiResponse<>(
-            errorCode.getHttpStatus(),
-            errorCode.name(),
+            status,
+            code,
             message,
             null,
             errors == null ? List.of() : errors,
