@@ -26,6 +26,9 @@ class RawPasswordTest {
         "Ab1!short",
         "Abcdefghij1234567890!",
         "Abcdef 123!",
+        "Abcdefg\u00A0123",
+        "Abcdefg\u2007123",
+        "Abcdefg\u202F123",
         "abcdefghij1234",
         "ABCDEFGHIJ1234"
     })

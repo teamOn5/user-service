@@ -35,7 +35,7 @@ public record RawPassword(String value) {
         for (int i = 0; i < raw.length(); ) {
             int cp = raw.codePointAt(i);
             i += Character.charCount(cp);
-            if (Character.isWhitespace(cp)) {
+            if (Character.isWhitespace(cp) || Character.isSpaceChar(cp)) {
                 throw new BusinessException(AuthErrorCode.INVALID_PASSWORD_POLICY);
             }
             if (cp >= 'A' && cp <= 'Z') {

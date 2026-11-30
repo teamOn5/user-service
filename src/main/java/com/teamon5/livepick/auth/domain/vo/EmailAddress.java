@@ -12,8 +12,10 @@ public record EmailAddress(String value) {
 
     private static final int MAX_TOTAL_LENGTH = 254;
     private static final int MAX_LOCAL_LENGTH = 64;
+    private static final int MAX_DOMAIN_LABEL_LENGTH = 63;
     private static final Pattern ASCII_EMAIL_PATTERN = Pattern.compile(
-        "^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9]+(?:-+[A-Za-z0-9]+)*(?:\\.[A-Za-z0-9]+(?:-+[A-Za-z0-9]+)*)+$"
+        "^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*"
+            + "@[A-Za-z0-9]+(?:-+[A-Za-z0-9]+)*(?:\\.[A-Za-z0-9]+(?:-+[A-Za-z0-9]+)*)+$"
     );
 
     public EmailAddress {
@@ -35,6 +37,11 @@ public record EmailAddress(String value) {
         int atIndex = trimmed.indexOf('@');
         if (atIndex <= 0 || atIndex > MAX_LOCAL_LENGTH) {
             throw new BusinessException(AuthErrorCode.INVALID_EMAIL_FORMAT);
+        }
+        for (String label : trimmed.substring(atIndex + 1).split("\\.")) {
+            if (label.length() > MAX_DOMAIN_LABEL_LENGTH) {
+                throw new BusinessException(AuthErrorCode.INVALID_EMAIL_FORMAT);
+            }
         }
         return trimmed.toLowerCase(Locale.ROOT);
     }
