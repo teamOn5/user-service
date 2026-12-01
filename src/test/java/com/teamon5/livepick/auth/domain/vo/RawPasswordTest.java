@@ -44,4 +44,13 @@ class RawPasswordTest {
         String tenCodePoints = "Ab1!" + "\uD83D\uDE00".repeat(6);
         assertThat(RawPassword.of(tenCodePoints).value()).isEqualTo(tenCodePoints);
     }
+
+    @Test
+    void rejectsPasswordsExceeding72Utf8Bytes() {
+        String twentyCodePoints74Bytes = "Aa" + "\uD83D\uDE00".repeat(18);
+        assertThatThrownBy(() -> RawPassword.of(twentyCodePoints74Bytes))
+            .isInstanceOf(BusinessException.class)
+            .extracting(e -> ((BusinessException) e).getErrorCode())
+            .isEqualTo(AuthErrorCode.INVALID_PASSWORD_POLICY);
+    }
 }

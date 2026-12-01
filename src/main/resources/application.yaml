@@ -16,6 +16,12 @@ spring:
       port: ${SPRING_DATA_REDIS_PORT}
       password: ${SPRING_DATA_REDIS_PASSWORD}
 
+auth:
+  jwt:
+    secret: ${JWT_SECRET}
+    access-ttl: 10m
+    refresh-ttl: 2d
+
 eureka:
   client:
     service-url:
