@@ -80,6 +80,18 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
         Long.class
     );
 
+    private static final DefaultRedisScript<Long> CANCEL_CHALLENGE_SCRIPT = new DefaultRedisScript<>(
+        """
+        local stored = redis.call('GET', KEYS[1])
+        if not stored or stored ~= ARGV[1] then
+            return 0
+        end
+        redis.call('DEL', KEYS[1], KEYS[2])
+        return 1
+        """,
+        Long.class
+    );
+
     private final StringRedisTemplate redisTemplate;
 
     @Override
@@ -105,11 +117,15 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
     }
 
     @Override
-    public void cancelUnsentChallenge(EmailAddress email, VerificationPurpose purpose) {
-        redisTemplate.delete(List.of(
-            scopedKey(KEY_CODE, purpose, email),
-            scopedKey(KEY_FAIL, purpose, email)
-        ));
+    public void cancelUnsentChallenge(EmailAddress email, VerificationPurpose purpose, String otpCodeHash) {
+        redisTemplate.execute(
+            CANCEL_CHALLENGE_SCRIPT,
+            List.of(
+                scopedKey(KEY_CODE, purpose, email),
+                scopedKey(KEY_FAIL, purpose, email)
+            ),
+            otpCodeHash
+        );
     }
 
     @Override

@@ -21,3 +21,8 @@ auth:
     secret: test-only-jwt-secret-key-at-least-32-bytes-long-2026
     access-ttl: 10m
     refresh-ttl: 2d
+  verification:
+    otp-ttl: 3m
+    rate-limit-window: 1m
+    max-requests-per-window: 3
+    proof-ttl: 2m
