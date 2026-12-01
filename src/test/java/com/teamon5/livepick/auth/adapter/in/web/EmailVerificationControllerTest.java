@@ -83,7 +83,9 @@ class EmailVerificationControllerTest {
                     {"email":"not-an-email","code":"123","purpose":"SIGNUP"}
                     """))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+            .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+            .andExpect(jsonPath("$.errors[?(@.field=='code')].value[0]").value("***"))
+            .andExpect(jsonPath("$.errors[?(@.field=='email')].value[0]").value("not-an-email"));
     }
 
     @Test

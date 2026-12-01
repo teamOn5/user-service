@@ -16,6 +16,7 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -41,7 +42,7 @@ public class EmailVerificationService implements EmailVerificationUseCase {
         VerificationPurpose purpose = command.purpose();
         validateEligibility(email, purpose);
 
-        OtpCode otpCode = OtpCode.of(String.format("%06d", secureRandom.nextInt(OTP_BOUND)));
+        OtpCode otpCode = OtpCode.of(String.format(Locale.ROOT, "%06d", secureRandom.nextInt(OTP_BOUND)));
         emailVerificationPort.issueOtpChallenge(
             email,
             purpose,
