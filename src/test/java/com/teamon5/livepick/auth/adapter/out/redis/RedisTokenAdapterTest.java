@@ -16,6 +16,7 @@ import org.springframework.data.redis.core.script.RedisScript;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
@@ -73,7 +74,10 @@ class RedisTokenAdapterTest {
         RotateStatus status = adapter.rotateRefreshSession("u1", "dev-1", "wrong-hash", "new-hash", Duration.ofDays(2));
 
         assertThat(status).isEqualTo(RotateStatus.REUSE_DETECTED);
-        verify(redisTemplate).delete(List.of("auth:refresh:u1:dev-1", "auth:refresh:u1:dev-2"));
+        verify(redisTemplate).delete(argThat((java.util.Collection<String> keys) ->
+            keys != null && keys.size() == 2
+                && keys.containsAll(List.of("auth:refresh:u1:dev-1", "auth:refresh:u1:dev-2"))
+        ));
         verify(redisTemplate).delete("auth:sessions:u1");
     }
 
