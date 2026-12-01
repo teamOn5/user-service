@@ -80,10 +80,19 @@ class RedisVerificationAdapterTest {
     }
 
     @Test
-    void disposesOtpImmediatelyOnThirdFailedAttempt() {
-        given(redisTemplate.opsForValue()).willReturn(valueOps);
-        given(valueOps.get("auth:otp:code:SIGNUP:user@example.com")).willReturn(sha256("123456"));
-        given(valueOps.increment("auth:otp:fail:SIGNUP:user@example.com")).willReturn(3L);
+    void rejectsOtpViaAtomicLuaScriptWhenInvalid() {
+        given(redisTemplate.execute(
+            any(RedisScript.class),
+            eq(List.of(
+                "auth:otp:code:SIGNUP:user@example.com",
+                "auth:otp:fail:SIGNUP:user@example.com",
+                "auth:otp:proof:SIGNUP:user@example.com"
+            )),
+            eq(sha256("999999")),
+            any(String.class),
+            eq("600"),
+            eq("3")
+        )).willReturn(-1L);
 
         assertThatThrownBy(() -> adapter.verifyOtpAndIssueProof(
             EmailAddress.of("user@example.com"),
@@ -94,17 +103,22 @@ class RedisVerificationAdapterTest {
             .isInstanceOf(BusinessException.class)
             .extracting(e -> ((BusinessException) e).getErrorCode())
             .isEqualTo(AuthErrorCode.INVALID_OTP_CODE);
-
-        verify(redisTemplate).delete(List.of(
-            "auth:otp:code:SIGNUP:user@example.com",
-            "auth:otp:fail:SIGNUP:user@example.com"
-        ));
     }
 
     @Test
-    void verifiesOtpAndIssuesOneTimeProof() {
-        given(redisTemplate.opsForValue()).willReturn(valueOps);
-        given(valueOps.get("auth:otp:code:SIGNUP:user@example.com")).willReturn(sha256("123456"));
+    void verifiesOtpAndIssuesOneTimeProofAtomically() {
+        given(redisTemplate.execute(
+            any(RedisScript.class),
+            eq(List.of(
+                "auth:otp:code:SIGNUP:user@example.com",
+                "auth:otp:fail:SIGNUP:user@example.com",
+                "auth:otp:proof:SIGNUP:user@example.com"
+            )),
+            eq(sha256("123456")),
+            any(String.class),
+            eq("600"),
+            eq("3")
+        )).willReturn(1L);
 
         String proof = adapter.verifyOtpAndIssueProof(
             EmailAddress.of("user@example.com"),
@@ -114,11 +128,6 @@ class RedisVerificationAdapterTest {
         );
 
         assertThat(proof).isNotBlank();
-        verify(redisTemplate).delete(List.of(
-            "auth:otp:code:SIGNUP:user@example.com",
-            "auth:otp:fail:SIGNUP:user@example.com"
-        ));
-        verify(valueOps).set(eq("auth:otp:proof:SIGNUP:user@example.com"), any(String.class), eq(Duration.ofMinutes(10)));
     }
 
     @Test

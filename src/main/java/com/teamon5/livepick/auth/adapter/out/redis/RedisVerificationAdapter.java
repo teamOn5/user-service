@@ -42,6 +42,32 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
         Long.class
     );
 
+    private static final DefaultRedisScript<Long> VERIFY_OTP_SCRIPT = new DefaultRedisScript<>(
+        """
+        local stored = redis.call('GET', KEYS[1])
+        if not stored then
+            return 0
+        end
+        if stored ~= ARGV[1] then
+            local failures = redis.call('INCR', KEYS[2])
+            if failures == 1 then
+                local ttl = redis.call('TTL', KEYS[1])
+                if ttl > 0 then
+                    redis.call('EXPIRE', KEYS[2], ttl)
+                end
+            end
+            if failures >= tonumber(ARGV[4]) then
+                redis.call('DEL', KEYS[1], KEYS[2])
+            end
+            return -1
+        end
+        redis.call('DEL', KEYS[1], KEYS[2])
+        redis.call('SET', KEYS[3], ARGV[2], 'EX', tonumber(ARGV[3]))
+        return 1
+        """,
+        Long.class
+    );
+
     private static final DefaultRedisScript<Long> CONSUME_PROOF_SCRIPT = new DefaultRedisScript<>(
         """
         local stored = redis.call('GET', KEYS[1])
@@ -95,32 +121,19 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
     ) {
         String codeKey = scopedKey(KEY_CODE, purpose, email);
         String failKey = scopedKey(KEY_FAIL, purpose, email);
-        String storedHash = redisTemplate.opsForValue().get(codeKey);
-        if (storedHash == null) {
-            throw new BusinessException(AuthErrorCode.INVALID_OTP_CODE);
-        }
-
-        String inputHash = sha256(otpCode.value());
-        if (!MessageDigest.isEqual(
-            storedHash.getBytes(StandardCharsets.UTF_8),
-            inputHash.getBytes(StandardCharsets.UTF_8)
-        )) {
-            Long failures = redisTemplate.opsForValue().increment(failKey);
-            if (failures != null && failures == 1L) {
-                Long remaining = redisTemplate.getExpire(codeKey);
-                if (remaining != null && remaining > 0L) {
-                    redisTemplate.expire(failKey, Duration.ofSeconds(remaining));
-                }
-            }
-            if (failures != null && failures >= MAX_OTP_FAILED_ATTEMPTS) {
-                redisTemplate.delete(List.of(codeKey, failKey));
-            }
-            throw new BusinessException(AuthErrorCode.INVALID_OTP_CODE);
-        }
-
-        redisTemplate.delete(List.of(codeKey, failKey));
+        String proofKey = scopedKey(KEY_PROOF, purpose, email);
         String proofToken = UUID.randomUUID().toString();
-        redisTemplate.opsForValue().set(scopedKey(KEY_PROOF, purpose, email), sha256(proofToken), proofTtl);
+        Long result = redisTemplate.execute(
+            VERIFY_OTP_SCRIPT,
+            List.of(codeKey, failKey, proofKey),
+            sha256(otpCode.value()),
+            sha256(proofToken),
+            String.valueOf(Math.max(1L, proofTtl.toSeconds())),
+            String.valueOf(MAX_OTP_FAILED_ATTEMPTS)
+        );
+        if (result == null || result != 1L) {
+            throw new BusinessException(AuthErrorCode.INVALID_OTP_CODE);
+        }
         return proofToken;
     }
 
