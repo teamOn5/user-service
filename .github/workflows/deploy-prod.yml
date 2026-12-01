@@ -75,8 +75,8 @@ jobs:
           chmod 600 ~/.ssh/id_rsa
           ssh -o StrictHostKeyChecking=no ubuntu@"$EC2_HOST" "mkdir -p ~/infra-backend ~/apps/${{ env.SERVICE_NAME }}"
           scp -o StrictHostKeyChecking=no docker-compose.prod.yml ubuntu@"$EC2_HOST":~/apps/${{ env.SERVICE_NAME }}/docker-compose.prod.yml
-          ESCAPED_MAIL_USERNAME=$(printf '%s' "$SPRING_MAIL_USERNAME" | sed "s/'/\\\\'/g")
-          ESCAPED_MAIL_PASSWORD=$(printf '%s' "$SPRING_MAIL_PASSWORD" | sed "s/'/\\\\'/g")
+          B64_MAIL_USERNAME=$(printf '%s' "$SPRING_MAIL_USERNAME" | base64 -w 0)
+          B64_MAIL_PASSWORD=$(printf '%s' "$SPRING_MAIL_PASSWORD" | base64 -w 0)
           cat <<EOF | ssh -o StrictHostKeyChecking=no ubuntu@"$EC2_HOST" "cat > ~/infra-backend/.env"
           DB_HOST=$DB_HOST
           SPRING_DATASOURCE_USERNAME=$SPRING_DATASOURCE_USERNAME
@@ -91,13 +91,13 @@ jobs:
           JWT_SECRET=$JWT_SECRET
           SPRING_MAIL_HOST=$SPRING_MAIL_HOST
           SPRING_MAIL_PORT=${SPRING_MAIL_PORT:-587}
-          SPRING_MAIL_USERNAME='$ESCAPED_MAIL_USERNAME'
-          SPRING_MAIL_PASSWORD='$ESCAPED_MAIL_PASSWORD'
           EOF
           ssh -o StrictHostKeyChecking=no ubuntu@"$EC2_HOST" "
             set -e
             export DOCKER_USERNAME=${{ secrets.DOCKER_USERNAME }}
             export IMAGE_TAG=${{ github.sha }}
+            export SPRING_MAIL_USERNAME=\"\$(printf '%s' '$B64_MAIL_USERNAME' | base64 -d)\"
+            export SPRING_MAIL_PASSWORD=\"\$(printf '%s' '$B64_MAIL_PASSWORD' | base64 -d)\"
             docker compose --env-file ~/infra-backend/.env -f ~/apps/${{ env.SERVICE_NAME }}/docker-compose.prod.yml pull
             docker compose --env-file ~/infra-backend/.env -f ~/apps/${{ env.SERVICE_NAME }}/docker-compose.prod.yml up -d --no-deps
             docker image prune -f
