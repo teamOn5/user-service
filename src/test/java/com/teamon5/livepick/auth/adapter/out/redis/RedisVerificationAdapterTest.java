@@ -8,8 +8,10 @@ import com.teamon5.livepick.auth.domain.vo.VerificationPurpose;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -135,17 +137,42 @@ class RedisVerificationAdapterTest {
         given(redisTemplate.execute(any(RedisScript.class), eq(List.of("auth:otp:proof:SIGNUP:user@example.com")),
             any(String.class)))
             .willReturn(1L);
-        given(redisTemplate.opsForValue()).willReturn(valueOps);
 
         boolean consumed = adapter.consumeProof(EmailAddress.of("user@example.com"), VerificationPurpose.SIGNUP, "proof-1");
         adapter.restoreProof(EmailAddress.of("user@example.com"), VerificationPurpose.SIGNUP, "proof-1", Duration.ofMinutes(5));
 
         assertThat(consumed).isTrue();
-        verify(valueOps).set(
-            "auth:otp:proof:SIGNUP:user@example.com",
-            sha256("proof-1"),
-            Duration.ofMinutes(5)
+        ArgumentCaptor<RedisScript> script = ArgumentCaptor.forClass(RedisScript.class);
+        verify(redisTemplate).execute(
+            script.capture(),
+            eq(List.of("auth:otp:proof:SIGNUP:user@example.com")),
+            eq(sha256("proof-1")),
+            eq("300000")
         );
+        assertThat(script.getValue().getScriptAsString()).contains("'PX'", "'NX'");
+    }
+
+    @Test
+    void restoresProofUntilOriginalExpiryWithoutOverwritingNewerProof() {
+        Instant originalExpiry = Instant.parse("2026-12-01T10:15:30Z");
+
+        adapter.restoreProofUntil(
+            EmailAddress.of("user@example.com"),
+            VerificationPurpose.SIGNUP,
+            "proof-1",
+            originalExpiry
+        );
+
+        ArgumentCaptor<RedisScript> script = ArgumentCaptor.forClass(RedisScript.class);
+        verify(redisTemplate).execute(
+            script.capture(),
+            eq(List.of("auth:otp:proof:SIGNUP:user@example.com")),
+            eq(sha256("proof-1")),
+            eq(String.valueOf(originalExpiry.toEpochMilli()))
+        );
+        String lua = script.getValue().getScriptAsString();
+        assertThat(lua).contains("PEXPIREAT");
+        assertThat(lua.indexOf("EXISTS")).isLessThan(lua.indexOf("redis.call('SET'"));
     }
 
     @Test

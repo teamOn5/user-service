@@ -71,9 +71,6 @@ public class SignUpService implements SignUpUseCase {
             if (loadUserPort.existsActiveByEmail(command.email())) {
                 throw new BusinessException(AuthErrorCode.DUPLICATE_LOGIN_ID);
             }
-            if (loadUserPort.existsByActiveLoginId(command.loginId().trim())) {
-                throw new BusinessException(AuthErrorCode.DUPLICATE_LOGIN_ID);
-            }
             if (loadUserPort.existsDeletedByEmailSince(command.email(), now.minus(DELETED_EMAIL_COOLDOWN))) {
                 throw new BusinessException(AuthErrorCode.ACCOUNT_DELETED);
             }
@@ -95,6 +92,16 @@ public class SignUpService implements SignUpUseCase {
             throw new BusinessException(AuthErrorCode.INVALID_SIGNUP_PROOF);
         }
         registerProofRestore(command, proofExpiresAt);
+
+        try {
+            if (loadUserPort.existsByActiveLoginId(command.loginId().trim())) {
+                throw new BusinessException(AuthErrorCode.DUPLICATE_LOGIN_ID);
+            }
+        } catch (BusinessException ex) {
+            throw ex;
+        } catch (RuntimeException ex) {
+            throw new BusinessException(AuthErrorCode.SIGNUP_RETRYABLE);
+        }
 
         try {
             String passwordHash = passwordEncoderPort.encode(command.password());
@@ -137,7 +144,7 @@ public class SignUpService implements SignUpUseCase {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
-                if (status == STATUS_COMMITTED) {
+                if (status != STATUS_ROLLED_BACK) {
                     return;
                 }
                 restoreProof(command, proofExpiresAt);

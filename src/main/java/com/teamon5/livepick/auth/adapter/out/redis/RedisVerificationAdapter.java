@@ -31,6 +31,7 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
     private static final String KEY_FAIL = "auth:otp:fail:";
     private static final String KEY_RATE = "auth:otp:rate:";
     private static final String KEY_PROOF = "auth:otp:proof:";
+    private static final String KEY_CONSUMED_PROOF = "auth:otp:proof:consumed:";
 
     private static final DefaultRedisScript<Long> RATE_LIMIT_SCRIPT = new DefaultRedisScript<>(
         """
@@ -85,19 +86,25 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
         """
         redis.replicate_commands()
         local stored = redis.call('GET', KEYS[1])
-        if not stored or stored ~= ARGV[1] then
-            return -1
-        end
-        local now = redis.call('TIME')
-        local nowMillis = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000)
-        local ttl = redis.call('PTTL', KEYS[1])
-        if ttl <= 0 then
+        if stored and stored == ARGV[1] then
+            local now = redis.call('TIME')
+            local nowMillis = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000)
+            local ttl = redis.call('PTTL', KEYS[1])
+            if ttl <= 0 then
+                redis.call('DEL', KEYS[1])
+                return -1
+            end
+            local expiresAt = nowMillis + ttl
             redis.call('DEL', KEYS[1])
-            return -1
+            redis.call('SET', KEYS[2], tostring(expiresAt))
+            redis.call('PEXPIREAT', KEYS[2], expiresAt)
+            return expiresAt
         end
-        local expiresAt = nowMillis + ttl
-        redis.call('DEL', KEYS[1])
-        return expiresAt
+        local receipt = redis.call('GET', KEYS[2])
+        if receipt then
+            return tonumber(receipt)
+        end
+        return -1
         """,
         Long.class
     );
@@ -229,7 +236,10 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
         }
         Long expiresAtMillis = redisTemplate.execute(
             CONSUME_PROOF_WITH_EXPIRY_SCRIPT,
-            List.of(scopedKey(KEY_PROOF, purpose, email)),
+            List.of(
+                scopedKey(KEY_PROOF, purpose, email),
+                scopedKey(KEY_CONSUMED_PROOF, purpose, email) + sha256(proofToken)
+            ),
             sha256(proofToken)
         );
         return expiresAtMillis == null || expiresAtMillis <= 0 ? null : Instant.ofEpochMilli(expiresAtMillis);
