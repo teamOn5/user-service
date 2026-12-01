@@ -44,8 +44,9 @@ class RedisVerificationAdapterTest {
 
     @Test
     void enforcesRateLimitAndSavesOtpChallenge() {
+        given(redisTemplate.execute(any(RedisScript.class), eq(List.of("auth:otp:rate:SIGNUP:user@example.com")), eq("60")))
+            .willReturn(1L);
         given(redisTemplate.opsForValue()).willReturn(valueOps);
-        given(valueOps.increment("auth:otp:rate:SIGNUP:user@example.com")).willReturn(1L);
 
         adapter.issueOtpChallenge(
             EmailAddress.of("User@Example.com"),
@@ -56,15 +57,14 @@ class RedisVerificationAdapterTest {
             3
         );
 
-        verify(redisTemplate).expire("auth:otp:rate:SIGNUP:user@example.com", Duration.ofMinutes(1));
         verify(valueOps).set("auth:otp:code:SIGNUP:user@example.com", "hashed-otp", Duration.ofMinutes(3));
         verify(redisTemplate).delete("auth:otp:fail:SIGNUP:user@example.com");
     }
 
     @Test
     void throwsRateLimitedWhenExceedingMaxRequests() {
-        given(redisTemplate.opsForValue()).willReturn(valueOps);
-        given(valueOps.increment("auth:otp:rate:SIGNUP:user@example.com")).willReturn(4L);
+        given(redisTemplate.execute(any(RedisScript.class), eq(List.of("auth:otp:rate:SIGNUP:user@example.com")), eq("60")))
+            .willReturn(4L);
 
         assertThatThrownBy(() -> adapter.issueOtpChallenge(
             EmailAddress.of("user@example.com"),

@@ -31,6 +31,17 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
     private static final String KEY_RATE = "auth:otp:rate:";
     private static final String KEY_PROOF = "auth:otp:proof:";
 
+    private static final DefaultRedisScript<Long> RATE_LIMIT_SCRIPT = new DefaultRedisScript<>(
+        """
+        local count = redis.call('INCR', KEYS[1])
+        if count == 1 then
+            redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1]))
+        end
+        return count
+        """,
+        Long.class
+    );
+
     private static final DefaultRedisScript<Long> CONSUME_PROOF_SCRIPT = new DefaultRedisScript<>(
         """
         local stored = redis.call('GET', KEYS[1])
@@ -55,10 +66,11 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
         int maxRequests
     ) {
         String rateKey = scopedKey(KEY_RATE, purpose, email);
-        Long count = redisTemplate.opsForValue().increment(rateKey);
-        if (count != null && count == 1L) {
-            redisTemplate.expire(rateKey, rateLimitWindow);
-        }
+        Long count = redisTemplate.execute(
+            RATE_LIMIT_SCRIPT,
+            List.of(rateKey),
+            String.valueOf(Math.max(1L, rateLimitWindow.toSeconds()))
+        );
         if (count != null && count > maxRequests) {
             throw new BusinessException(AuthErrorCode.RATE_LIMITED);
         }
