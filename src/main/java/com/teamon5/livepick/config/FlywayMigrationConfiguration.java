@@ -8,6 +8,7 @@ import java.sql.SQLException;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Supplier;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
@@ -38,9 +39,9 @@ public class FlywayMigrationConfiguration {
         if (historyExists) {
             if (!usersExists || !outboxExists) {
                 if (schema.versionOneApplied()) {
-                    throw new IllegalStateException(
-                        "Flyway V1 is recorded but the expected users and auth_outbox tables are missing"
-                    );
+                    rereadAppliedV1Schema(schema, () -> readSchemaState(dataSource));
+                    migrateAndVerify(flyway, dataSource);
+                    return;
                 }
                 if (tables.stream().anyMatch(table -> !table.equals(FLYWAY_HISTORY_TABLE)
                     && !table.equals(USERS_TABLE) && !table.equals(OUTBOX_TABLE))) {
@@ -89,6 +90,19 @@ public class FlywayMigrationConfiguration {
             || hasInvalidActiveEmailRows(dataSource)) {
             throw new IllegalStateException("Flyway completed without the expected user-service schema");
         }
+    }
+
+    static SchemaState rereadAppliedV1Schema(SchemaState observed, Supplier<SchemaState> schemaReader) {
+        if (!observed.versionOneApplied()) {
+            throw new IllegalArgumentException("Flyway V1 must be recorded before rechecking the service schema");
+        }
+        SchemaState refreshed = schemaReader.get();
+        if (!refreshed.tables().contains(USERS_TABLE) || !refreshed.tables().contains(OUTBOX_TABLE)) {
+            throw new IllegalStateException(
+                "Flyway V1 is recorded but the expected users and auth_outbox tables are missing"
+            );
+        }
+        return refreshed;
     }
 
     private static boolean hasUniqueActiveEmailIndex(DataSource dataSource) {
@@ -161,5 +175,5 @@ public class FlywayMigrationConfiguration {
         return new SchemaState(tableNames, userColumns, versionOneApplied);
     }
 
-    private record SchemaState(Set<String> tables, Set<String> userColumns, boolean versionOneApplied) { }
+    record SchemaState(Set<String> tables, Set<String> userColumns, boolean versionOneApplied) { }
 }

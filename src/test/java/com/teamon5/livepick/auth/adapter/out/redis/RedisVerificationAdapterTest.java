@@ -153,6 +153,39 @@ class RedisVerificationAdapterTest {
     }
 
     @Test
+    void proofConsumeScriptRejectsSupersededTokenBeforeReceiptLookup() {
+        String proofKey = "auth:otp:proof:SIGNUP:user@example.com";
+        String receiptKey = "auth:otp:proof:consumed:SIGNUP:user@example.com" + sha256("proof-1");
+        given(redisTemplate.execute(
+            any(RedisScript.class),
+            eq(List.of(proofKey, receiptKey)),
+            eq(sha256("proof-1"))
+        )).willReturn(1_800_000L);
+
+        assertThat(adapter.consumeProofAndGetExpiresAt(
+            EmailAddress.of("user@example.com"),
+            VerificationPurpose.SIGNUP,
+            "proof-1"
+        )).isEqualTo(Instant.ofEpochMilli(1_800_000L));
+
+        ArgumentCaptor<RedisScript> script = ArgumentCaptor.forClass(RedisScript.class);
+        verify(redisTemplate).execute(script.capture(), eq(List.of(proofKey, receiptKey)), eq(sha256("proof-1")));
+        String lua = script.getValue().getScriptAsString();
+        int storedLookup = lua.indexOf("local stored = redis.call('GET', KEYS[1])");
+        int storedGuard = lua.indexOf("if stored then", storedLookup);
+        int supersededGuard = lua.indexOf("if stored ~= ARGV[1] then", storedGuard);
+        int rejectSuperseded = lua.indexOf("return -1", supersededGuard);
+        int storedBlockEnd = lua.indexOf("\nend\nlocal receipt", rejectSuperseded);
+        int receiptLookup = lua.indexOf("local receipt = redis.call('GET', KEYS[2])");
+        assertThat(storedLookup).isGreaterThanOrEqualTo(0);
+        assertThat(storedGuard).isGreaterThan(storedLookup);
+        assertThat(supersededGuard).isGreaterThan(storedGuard);
+        assertThat(rejectSuperseded).isGreaterThan(supersededGuard);
+        assertThat(storedBlockEnd).isGreaterThan(rejectSuperseded);
+        assertThat(lua.substring(storedBlockEnd, receiptLookup)).isEqualTo("\nend\n");
+    }
+
+    @Test
     void restoresProofUntilOriginalExpiryWithoutOverwritingNewerProof() {
         Instant originalExpiry = Instant.parse("2026-12-01T10:15:30Z");
 

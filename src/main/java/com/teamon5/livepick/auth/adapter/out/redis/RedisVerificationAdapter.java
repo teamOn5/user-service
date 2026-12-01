@@ -86,7 +86,10 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
         """
         redis.replicate_commands()
         local stored = redis.call('GET', KEYS[1])
-        if stored and stored == ARGV[1] then
+        if stored then
+            if stored ~= ARGV[1] then
+                return -1
+            end
             local now = redis.call('TIME')
             local nowMillis = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000)
             local ttl = redis.call('PTTL', KEYS[1])
