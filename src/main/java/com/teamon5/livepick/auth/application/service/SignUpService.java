@@ -10,6 +10,7 @@ import com.teamon5.livepick.auth.domain.event.UserSignedUpEvent;
 import com.teamon5.livepick.auth.domain.exception.AuthErrorCode;
 import com.teamon5.livepick.auth.domain.exception.BusinessException;
 import com.teamon5.livepick.auth.domain.model.User;
+import com.teamon5.livepick.auth.domain.model.UserRole;
 import com.teamon5.livepick.auth.domain.vo.VerificationPurpose;
 import java.time.Clock;
 import java.time.Duration;
@@ -56,6 +57,9 @@ public class SignUpService implements SignUpUseCase {
 
     @Override
     public Result signUp(Command command) {
+        if (command.role() == UserRole.MANAGER) {
+            throw new BusinessException(AuthErrorCode.VALIDATION_ERROR);
+        }
         try {
             return transactionTemplate.execute(status -> signUpInTransaction(command));
         } catch (BusinessException ex) {
