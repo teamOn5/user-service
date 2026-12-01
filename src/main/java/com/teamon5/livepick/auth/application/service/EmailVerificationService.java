@@ -43,10 +43,11 @@ public class EmailVerificationService implements EmailVerificationUseCase {
         validateEligibility(email, purpose);
 
         OtpCode otpCode = OtpCode.of(String.format(Locale.ROOT, "%06d", secureRandom.nextInt(OTP_BOUND)));
+        String otpCodeHash = sha256(otpCode.value());
         emailVerificationPort.issueOtpChallenge(
             email,
             purpose,
-            sha256(otpCode.value()),
+            otpCodeHash,
             properties.otpTtl(),
             properties.rateLimitWindow(),
             properties.maxRequestsPerWindow()
@@ -55,7 +56,7 @@ public class EmailVerificationService implements EmailVerificationUseCase {
         try {
             mailSenderPort.sendOtp(email, purpose, otpCode);
         } catch (RuntimeException ex) {
-            emailVerificationPort.cancelUnsentChallenge(email, purpose);
+            emailVerificationPort.cancelUnsentChallenge(email, purpose, otpCodeHash);
             throw ex;
         }
     }

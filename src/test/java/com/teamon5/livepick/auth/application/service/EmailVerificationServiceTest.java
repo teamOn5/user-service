@@ -131,7 +131,9 @@ class EmailVerificationServiceTest {
             .extracting(e -> ((BusinessException) e).getErrorCode())
             .isEqualTo(AuthErrorCode.VERIFICATION_UNAVAILABLE);
 
-        verify(emailVerificationPort).cancelUnsentChallenge(email, VerificationPurpose.RESET_PASSWORD);
+        verify(emailVerificationPort).cancelUnsentChallenge(
+            eq(email), eq(VerificationPurpose.RESET_PASSWORD), any(String.class)
+        );
     }
 
     @Test
