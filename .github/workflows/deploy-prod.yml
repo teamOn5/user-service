@@ -61,6 +61,10 @@ jobs:
           EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${{ secrets.EUREKA_CLIENT_SERVICEURL_DEFAULTZONE }}
           BACKEND_EC2_PRIVATE_IP: ${{ secrets.BACKEND_EC2_PRIVATE_IP }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          SPRING_MAIL_HOST: ${{ secrets.SPRING_MAIL_HOST }}
+          SPRING_MAIL_PORT: ${{ secrets.SPRING_MAIL_PORT }}
+          SPRING_MAIL_USERNAME: ${{ secrets.SPRING_MAIL_USERNAME }}
+          SPRING_MAIL_PASSWORD: ${{ secrets.SPRING_MAIL_PASSWORD }}
         run: |
           if [ "$(printf '%s' "$JWT_SECRET" | wc -c)" -lt 32 ]; then
             echo "JWT_SECRET must be at least 32 bytes." >&2
@@ -83,6 +87,10 @@ jobs:
           EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=$EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
           BACKEND_EC2_PRIVATE_IP=$BACKEND_EC2_PRIVATE_IP
           JWT_SECRET=$JWT_SECRET
+          SPRING_MAIL_HOST=$SPRING_MAIL_HOST
+          SPRING_MAIL_PORT=${SPRING_MAIL_PORT:-587}
+          SPRING_MAIL_USERNAME=$SPRING_MAIL_USERNAME
+          SPRING_MAIL_PASSWORD=$SPRING_MAIL_PASSWORD
           EOF
           ssh -o StrictHostKeyChecking=no ubuntu@"$EC2_HOST" "
             set -e

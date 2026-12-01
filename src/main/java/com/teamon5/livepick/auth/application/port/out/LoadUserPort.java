@@ -2,6 +2,7 @@ package com.teamon5.livepick.auth.application.port.out;
 
 import com.teamon5.livepick.auth.domain.model.User;
 import com.teamon5.livepick.auth.domain.vo.EmailAddress;
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -18,4 +19,8 @@ public interface LoadUserPort {
     boolean existsByActiveLoginId(String loginId);
 
     boolean existsActiveByEmail(EmailAddress email);
+
+    boolean existsNonDeletedByEmail(EmailAddress email);
+
+    boolean existsRecentlyDeletedByEmail(EmailAddress email, Instant since);
 }
