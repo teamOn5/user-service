@@ -19,12 +19,32 @@ spring:
       host: ${SPRING_DATA_REDIS_HOST}
       port: ${SPRING_DATA_REDIS_PORT}
       password: ${SPRING_DATA_REDIS_PASSWORD}
+  mail:
+    host: ${SPRING_MAIL_HOST:}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+          starttls:
+            enable: true
+            required: true
 
 auth:
   jwt:
     secret: ${JWT_SECRET}
     access-ttl: 10m
     refresh-ttl: 2d
+  verification:
+    otp-ttl: 3m
+    rate-limit-window: 1m
+    max-requests-per-window: 3
+    proof-ttl: 2m
 
 eureka:
   client:

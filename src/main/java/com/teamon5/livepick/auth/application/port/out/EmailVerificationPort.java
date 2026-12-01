@@ -20,7 +20,7 @@ public interface EmailVerificationPort {
         int maxRequests
     );
 
-    void cancelUnsentChallenge(EmailAddress email, VerificationPurpose purpose);
+    void cancelUnsentChallenge(EmailAddress email, VerificationPurpose purpose, String otpCodeHash);
 
     String verifyOtpAndIssueProof(
         EmailAddress email,

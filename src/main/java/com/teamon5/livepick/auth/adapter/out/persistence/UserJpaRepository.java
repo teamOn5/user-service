@@ -1,8 +1,8 @@
 package com.teamon5.livepick.auth.adapter.out.persistence;
 
 import com.teamon5.livepick.auth.domain.model.UserStatus;
-import java.util.Optional;
 import java.time.Instant;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
@@ -19,6 +19,8 @@ public interface UserJpaRepository extends JpaRepository<UserJpaEntity, Long> {
     boolean existsByActiveLoginId(String activeLoginId);
 
     boolean existsByEmailAndStatus(String email, UserStatus status);
+
+    boolean existsByEmailAndStatusNot(String email, UserStatus status);
 
     boolean existsByEmailAndStatusAndDeletedAtAfter(String email, UserStatus status, Instant since);
 

@@ -88,13 +88,13 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
         if not stored or stored ~= ARGV[1] then
             return -1
         end
+        local now = redis.call('TIME')
+        local nowMillis = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000)
         local ttl = redis.call('PTTL', KEYS[1])
         if ttl <= 0 then
             redis.call('DEL', KEYS[1])
             return -1
         end
-        local now = redis.call('TIME')
-        local nowMillis = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000)
         local expiresAt = nowMillis + ttl
         redis.call('DEL', KEYS[1])
         return expiresAt
@@ -105,6 +105,9 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
     private static final DefaultRedisScript<Long> RESTORE_PROOF_UNTIL_SCRIPT = new DefaultRedisScript<>(
         """
         redis.replicate_commands()
+        if redis.call('EXISTS', KEYS[1]) == 1 then
+            return 0
+        end
         local now = redis.call('TIME')
         local nowMillis = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000)
         local expiresAt = tonumber(ARGV[2])
@@ -113,6 +116,29 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
         end
         redis.call('SET', KEYS[1], ARGV[1])
         redis.call('PEXPIREAT', KEYS[1], expiresAt)
+        return 1
+        """,
+        Long.class
+    );
+
+    private static final DefaultRedisScript<Long> RESTORE_PROOF_SCRIPT = new DefaultRedisScript<>(
+        """
+        local restored = redis.call('SET', KEYS[1], ARGV[1], 'PX', tonumber(ARGV[2]), 'NX')
+        if restored then
+            return 1
+        end
+        return 0
+        """,
+        Long.class
+    );
+
+    private static final DefaultRedisScript<Long> CANCEL_CHALLENGE_SCRIPT = new DefaultRedisScript<>(
+        """
+        local stored = redis.call('GET', KEYS[1])
+        if not stored or stored ~= ARGV[1] then
+            return 0
+        end
+        redis.call('DEL', KEYS[1], KEYS[2])
         return 1
         """,
         Long.class
@@ -143,11 +169,15 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
     }
 
     @Override
-    public void cancelUnsentChallenge(EmailAddress email, VerificationPurpose purpose) {
-        redisTemplate.delete(List.of(
-            scopedKey(KEY_CODE, purpose, email),
-            scopedKey(KEY_FAIL, purpose, email)
-        ));
+    public void cancelUnsentChallenge(EmailAddress email, VerificationPurpose purpose, String otpCodeHash) {
+        redisTemplate.execute(
+            CANCEL_CHALLENGE_SCRIPT,
+            List.of(
+                scopedKey(KEY_CODE, purpose, email),
+                scopedKey(KEY_FAIL, purpose, email)
+            ),
+            otpCodeHash
+        );
     }
 
     @Override
@@ -211,11 +241,11 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
             || remainingTtl == null || remainingTtl.isZero() || remainingTtl.isNegative()) {
             return;
         }
-        redisTemplate.opsForValue().set(
-            scopedKey(KEY_PROOF, purpose, email),
+        redisTemplate.execute(
+            RESTORE_PROOF_SCRIPT,
+            List.of(scopedKey(KEY_PROOF, purpose, email)),
             sha256(proofToken),
-            remainingTtl.toMillis(),
-            java.util.concurrent.TimeUnit.MILLISECONDS
+            String.valueOf(remainingTtl.toMillis())
         );
     }
 

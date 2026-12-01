@@ -7,9 +7,9 @@ import com.teamon5.livepick.auth.domain.exception.BusinessException;
 import com.teamon5.livepick.auth.domain.model.User;
 import com.teamon5.livepick.auth.domain.model.UserStatus;
 import com.teamon5.livepick.auth.domain.vo.EmailAddress;
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
-import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -54,6 +54,18 @@ public class UserPersistenceAdapter implements LoadUserPort, SaveUserPort {
 
     @Override
     public boolean existsDeletedByEmailSince(EmailAddress email, Instant since) {
+        return userJpaRepository.existsByEmailAndStatusAndDeletedAtAfter(
+            email.value(), UserStatus.DELETED, since
+        );
+    }
+
+    @Override
+    public boolean existsNonDeletedByEmail(EmailAddress email) {
+        return userJpaRepository.existsByEmailAndStatusNot(email.value(), UserStatus.DELETED);
+    }
+
+    @Override
+    public boolean existsRecentlyDeletedByEmail(EmailAddress email, Instant since) {
         return userJpaRepository.existsByEmailAndStatusAndDeletedAtAfter(
             email.value(), UserStatus.DELETED, since
         );

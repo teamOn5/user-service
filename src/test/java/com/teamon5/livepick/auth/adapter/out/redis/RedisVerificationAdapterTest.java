@@ -148,6 +148,21 @@ class RedisVerificationAdapterTest {
         );
     }
 
+    @Test
+    void cancelsUnsentChallengeViaConditionalLuaScript() {
+        adapter.cancelUnsentChallenge(
+            EmailAddress.of("user@example.com"),
+            VerificationPurpose.SIGNUP,
+            "hash-a"
+        );
+
+        verify(redisTemplate).execute(
+            any(RedisScript.class),
+            eq(List.of("auth:otp:code:SIGNUP:user@example.com", "auth:otp:fail:SIGNUP:user@example.com")),
+            eq("hash-a")
+        );
+    }
+
     private static String sha256(String value) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

@@ -91,4 +91,16 @@ class UserPersistenceAdapterTest {
         assertThat(found).isPresent();
         assertThat(found.get().getUserUuid()).isEqualTo("uuid-1");
     }
+
+    @Test
+    void checksNonDeletedAndRecentlyDeletedByEmail() {
+        Instant since = NOW.minusSeconds(60);
+        given(userJpaRepository.existsByEmailAndStatusNot("user@example.com", UserStatus.DELETED))
+            .willReturn(true);
+        given(userJpaRepository.existsByEmailAndStatusAndDeletedAtAfter("deleted@example.com", UserStatus.DELETED, since))
+            .willReturn(true);
+
+        assertThat(adapter.existsNonDeletedByEmail(EmailAddress.of("USER@EXAMPLE.COM"))).isTrue();
+        assertThat(adapter.existsRecentlyDeletedByEmail(EmailAddress.of("DELETED@EXAMPLE.COM"), since)).isTrue();
+    }
 }

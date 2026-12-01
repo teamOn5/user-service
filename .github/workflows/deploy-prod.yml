@@ -61,6 +61,10 @@ jobs:
           EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${{ secrets.EUREKA_CLIENT_SERVICEURL_DEFAULTZONE }}
           BACKEND_EC2_PRIVATE_IP: ${{ secrets.BACKEND_EC2_PRIVATE_IP }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          SPRING_MAIL_HOST: ${{ secrets.SPRING_MAIL_HOST }}
+          SPRING_MAIL_PORT: ${{ secrets.SPRING_MAIL_PORT }}
+          SPRING_MAIL_USERNAME: ${{ secrets.SPRING_MAIL_USERNAME }}
+          SPRING_MAIL_PASSWORD: ${{ secrets.SPRING_MAIL_PASSWORD }}
         run: |
           if [ "$(printf '%s' "$JWT_SECRET" | wc -c)" -lt 32 ]; then
             echo "JWT_SECRET must be at least 32 bytes." >&2
@@ -71,6 +75,8 @@ jobs:
           chmod 600 ~/.ssh/id_rsa
           ssh -o StrictHostKeyChecking=no ubuntu@"$EC2_HOST" "mkdir -p ~/infra-backend ~/apps/${{ env.SERVICE_NAME }}"
           scp -o StrictHostKeyChecking=no docker-compose.prod.yml ubuntu@"$EC2_HOST":~/apps/${{ env.SERVICE_NAME }}/docker-compose.prod.yml
+          B64_MAIL_USERNAME=$(printf '%s' "$SPRING_MAIL_USERNAME" | base64 -w 0)
+          B64_MAIL_PASSWORD=$(printf '%s' "$SPRING_MAIL_PASSWORD" | base64 -w 0)
           cat <<EOF | ssh -o StrictHostKeyChecking=no ubuntu@"$EC2_HOST" "cat > ~/infra-backend/.env"
           DB_HOST=$DB_HOST
           SPRING_DATASOURCE_USERNAME=$SPRING_DATASOURCE_USERNAME
@@ -83,11 +89,15 @@ jobs:
           EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=$EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
           BACKEND_EC2_PRIVATE_IP=$BACKEND_EC2_PRIVATE_IP
           JWT_SECRET=$JWT_SECRET
+          SPRING_MAIL_HOST=$SPRING_MAIL_HOST
+          SPRING_MAIL_PORT=${SPRING_MAIL_PORT:-587}
           EOF
           ssh -o StrictHostKeyChecking=no ubuntu@"$EC2_HOST" "
             set -e
             export DOCKER_USERNAME=${{ secrets.DOCKER_USERNAME }}
             export IMAGE_TAG=${{ github.sha }}
+            export SPRING_MAIL_USERNAME=\"\$(printf '%s' '$B64_MAIL_USERNAME' | base64 -d)\"
+            export SPRING_MAIL_PASSWORD=\"\$(printf '%s' '$B64_MAIL_PASSWORD' | base64 -d)\"
             docker compose --env-file ~/infra-backend/.env -f ~/apps/${{ env.SERVICE_NAME }}/docker-compose.prod.yml pull
             docker compose --env-file ~/infra-backend/.env -f ~/apps/${{ env.SERVICE_NAME }}/docker-compose.prod.yml up -d --no-deps
             docker image prune -f
