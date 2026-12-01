@@ -27,7 +27,8 @@ import lombok.NoArgsConstructor;
     name = "users",
     uniqueConstraints = {
         @UniqueConstraint(name = "uk_users_user_uuid", columnNames = "user_uuid"),
-        @UniqueConstraint(name = "uk_users_active_login_id", columnNames = "active_login_id")
+        @UniqueConstraint(name = "uk_users_active_login_id", columnNames = "active_login_id"),
+        @UniqueConstraint(name = "uk_users_active_email", columnNames = "active_email")
     },
     indexes = {
         @Index(name = "idx_users_email_status", columnList = "email, status")
@@ -51,6 +52,9 @@ public class UserJpaEntity {
 
     @Column(name = "email", nullable = false, length = 254)
     private String email;
+
+    @Column(name = "active_email", length = 254)
+    private String activeEmail;
 
     @Column(name = "password_hash", length = 100)
     private String passwordHash;
@@ -85,6 +89,7 @@ public class UserJpaEntity {
         String loginId,
         String activeLoginId,
         String email,
+        String activeEmail,
         String passwordHash,
         String nickname,
         LoginType loginType,
@@ -99,6 +104,7 @@ public class UserJpaEntity {
         this.loginId = loginId;
         this.activeLoginId = activeLoginId;
         this.email = email;
+        this.activeEmail = activeEmail;
         this.passwordHash = passwordHash;
         this.nickname = nickname;
         this.loginType = loginType;
@@ -116,6 +122,7 @@ public class UserJpaEntity {
             user.getLoginId(),
             user.getActiveLoginId(),
             user.getEmail().value(),
+            user.getStatus() == UserStatus.ACTIVE ? user.getEmail().value() : null,
             user.getPasswordHash(),
             user.getNickname(),
             user.getLoginType(),

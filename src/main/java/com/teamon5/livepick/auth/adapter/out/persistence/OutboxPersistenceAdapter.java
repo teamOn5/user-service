@@ -4,6 +4,7 @@ import com.teamon5.livepick.auth.application.port.out.AuthOutboxPort;
 import com.teamon5.livepick.auth.domain.event.UserLoggedInEvent;
 import com.teamon5.livepick.auth.domain.event.UserLoggedOutEvent;
 import com.teamon5.livepick.auth.domain.event.UserSoftDeletedEvent;
+import com.teamon5.livepick.auth.domain.event.UserSignedUpEvent;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -37,6 +38,21 @@ public class OutboxPersistenceAdapter implements AuthOutboxPort {
     @Override
     public void saveSoftDeleted(UserSoftDeletedEvent event) {
         saveSimpleEvent(event.eventId(), "USER_SOFT_DELETED", event.userUuid(), event.occurredAt());
+    }
+
+    @Override
+    public void saveSignedUp(UserSignedUpEvent event) {
+        String payload = String.format(
+            "{\"userUuid\":\"%s\",\"email\":\"%s\",\"role\":\"%s\",\"status\":\"%s\",\"createdAt\":\"%s\"}",
+            escape(event.userUuid()),
+            escape(event.email()),
+            escape(event.role()),
+            escape(event.status()),
+            escape(event.createdAt().toString())
+        );
+        authOutboxJpaRepository.saveAndFlush(new AuthOutboxJpaEntity(
+            event.eventId(), "USER_SIGNED_UP", event.userUuid(), payload, event.createdAt()
+        ));
     }
 
     private void saveSimpleEvent(String eventId, String eventType, String userUuid, Instant occurredAt) {

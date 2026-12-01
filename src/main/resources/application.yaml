@@ -10,6 +10,10 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
+  flyway:
+    locations: classpath:db/migration
+    # Existing schemas are baselined only after the startup strategy verifies both core tables.
+    baseline-version: "1"
   data:
     redis:
       host: ${SPRING_DATA_REDIS_HOST}

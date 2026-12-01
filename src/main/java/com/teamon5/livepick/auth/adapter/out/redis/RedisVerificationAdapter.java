@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
@@ -75,6 +76,43 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
             return 0
         end
         redis.call('DEL', KEYS[1])
+        return 1
+        """,
+        Long.class
+    );
+
+    private static final DefaultRedisScript<Long> CONSUME_PROOF_WITH_EXPIRY_SCRIPT = new DefaultRedisScript<>(
+        """
+        redis.replicate_commands()
+        local stored = redis.call('GET', KEYS[1])
+        if not stored or stored ~= ARGV[1] then
+            return -1
+        end
+        local ttl = redis.call('PTTL', KEYS[1])
+        if ttl <= 0 then
+            redis.call('DEL', KEYS[1])
+            return -1
+        end
+        local now = redis.call('TIME')
+        local nowMillis = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000)
+        local expiresAt = nowMillis + ttl
+        redis.call('DEL', KEYS[1])
+        return expiresAt
+        """,
+        Long.class
+    );
+
+    private static final DefaultRedisScript<Long> RESTORE_PROOF_UNTIL_SCRIPT = new DefaultRedisScript<>(
+        """
+        redis.replicate_commands()
+        local now = redis.call('TIME')
+        local nowMillis = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000)
+        local expiresAt = tonumber(ARGV[2])
+        if expiresAt <= nowMillis then
+            return 0
+        end
+        redis.call('SET', KEYS[1], ARGV[1])
+        redis.call('PEXPIREAT', KEYS[1], expiresAt)
         return 1
         """,
         Long.class
@@ -151,12 +189,47 @@ public class RedisVerificationAdapter implements EmailVerificationPort {
     }
 
     @Override
+    public Instant consumeProofAndGetExpiresAt(
+        EmailAddress email,
+        VerificationPurpose purpose,
+        String proofToken
+    ) {
+        if (proofToken == null || proofToken.isBlank()) {
+            return null;
+        }
+        Long expiresAtMillis = redisTemplate.execute(
+            CONSUME_PROOF_WITH_EXPIRY_SCRIPT,
+            List.of(scopedKey(KEY_PROOF, purpose, email)),
+            sha256(proofToken)
+        );
+        return expiresAtMillis == null || expiresAtMillis <= 0 ? null : Instant.ofEpochMilli(expiresAtMillis);
+    }
+
+    @Override
     public void restoreProof(EmailAddress email, VerificationPurpose purpose, String proofToken, Duration remainingTtl) {
         if (proofToken == null || proofToken.isBlank()
             || remainingTtl == null || remainingTtl.isZero() || remainingTtl.isNegative()) {
             return;
         }
-        redisTemplate.opsForValue().set(scopedKey(KEY_PROOF, purpose, email), sha256(proofToken), remainingTtl);
+        redisTemplate.opsForValue().set(
+            scopedKey(KEY_PROOF, purpose, email),
+            sha256(proofToken),
+            remainingTtl.toMillis(),
+            java.util.concurrent.TimeUnit.MILLISECONDS
+        );
+    }
+
+    @Override
+    public void restoreProofUntil(EmailAddress email, VerificationPurpose purpose, String proofToken, Instant expiresAt) {
+        if (proofToken == null || proofToken.isBlank() || expiresAt == null) {
+            return;
+        }
+        redisTemplate.execute(
+            RESTORE_PROOF_UNTIL_SCRIPT,
+            List.of(scopedKey(KEY_PROOF, purpose, email)),
+            sha256(proofToken),
+            String.valueOf(expiresAt.toEpochMilli())
+        );
     }
 
     private static String scopedKey(String prefix, VerificationPurpose purpose, EmailAddress email) {

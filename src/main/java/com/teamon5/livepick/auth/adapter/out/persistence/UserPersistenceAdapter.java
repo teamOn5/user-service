@@ -9,6 +9,7 @@ import com.teamon5.livepick.auth.domain.model.UserStatus;
 import com.teamon5.livepick.auth.domain.vo.EmailAddress;
 import java.util.Locale;
 import java.util.Optional;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -48,7 +49,14 @@ public class UserPersistenceAdapter implements LoadUserPort, SaveUserPort {
 
     @Override
     public boolean existsActiveByEmail(EmailAddress email) {
-        return userJpaRepository.existsByEmailAndStatus(email.value(), UserStatus.ACTIVE);
+        return userJpaRepository.existsByActiveEmail(email.value());
+    }
+
+    @Override
+    public boolean existsDeletedByEmailSince(EmailAddress email, Instant since) {
+        return userJpaRepository.existsByEmailAndStatusAndDeletedAtAfter(
+            email.value(), UserStatus.DELETED, since
+        );
     }
 
     @Override
@@ -56,11 +64,30 @@ public class UserPersistenceAdapter implements LoadUserPort, SaveUserPort {
         try {
             return userJpaRepository.saveAndFlush(UserJpaEntity.fromDomain(user)).toDomain();
         } catch (DataIntegrityViolationException ex) {
-            if (isActiveLoginIdConstraintViolation(ex)) {
+            if (isActiveLoginIdConstraintViolation(ex) || isActiveEmailConstraintViolation(ex)) {
                 throw new BusinessException(AuthErrorCode.DUPLICATE_LOGIN_ID);
             }
             throw ex;
         }
+    }
+
+    private static boolean isActiveEmailConstraintViolation(Throwable ex) {
+        return containsConstraint(ex, "uk_users_active_email");
+    }
+
+    private static boolean containsConstraint(Throwable ex, String constraint) {
+        for (Throwable current = ex; current != null; current = current.getCause()) {
+            if (current instanceof ConstraintViolationException cve
+                && cve.getConstraintName() != null
+                && cve.getConstraintName().toLowerCase(Locale.ROOT).contains(constraint)) {
+                return true;
+            }
+            if (current.getMessage() != null
+                && current.getMessage().toLowerCase(Locale.ROOT).contains(constraint)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isActiveLoginIdConstraintViolation(Throwable ex) {
