@@ -81,6 +81,8 @@ public class FlywayMigrationConfiguration {
     }
 
     private static void migrateAndVerify(Flyway flyway, DataSource dataSource) {
+        SchemaState beforeMigration = readSchemaState(dataSource);
+        ensureNoDuplicateActiveEmailsBeforeMigration(beforeMigration, () -> hasDuplicateActiveEmails(dataSource));
         flyway.migrate();
         SchemaState migrated = readSchemaState(dataSource);
         if (!migrated.tables().contains(USERS_TABLE)
@@ -103,6 +105,30 @@ public class FlywayMigrationConfiguration {
             );
         }
         return refreshed;
+    }
+
+    static void ensureNoDuplicateActiveEmailsBeforeMigration(
+        SchemaState beforeMigration,
+        java.util.function.BooleanSupplier duplicateChecker
+    ) {
+        if (beforeMigration.tables().contains(USERS_TABLE)
+            && !beforeMigration.userColumns().contains(ACTIVE_EMAIL_COLUMN)
+            && duplicateChecker.getAsBoolean()) {
+            throw new IllegalStateException(
+                "Duplicate ACTIVE emails exist in users; resolve them before applying active_email migration"
+            );
+        }
+    }
+
+    private static boolean hasDuplicateActiveEmails(DataSource dataSource) {
+        String sql = "SELECT 1 FROM users WHERE status = 'ACTIVE' GROUP BY email HAVING COUNT(*) > 1 LIMIT 1";
+        try (Connection connection = dataSource.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet result = statement.executeQuery()) {
+            return result.next();
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Unable to check duplicate ACTIVE emails before migration", ex);
+        }
     }
 
     private static boolean hasUniqueActiveEmailIndex(DataSource dataSource) {

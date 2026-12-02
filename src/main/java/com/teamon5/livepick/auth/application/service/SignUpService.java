@@ -71,19 +71,6 @@ public class SignUpService implements SignUpUseCase {
 
     private Result signUpInTransaction(Command command) {
         Instant now = clock.instant();
-        try {
-            if (loadUserPort.existsActiveByEmail(command.email())) {
-                throw new BusinessException(AuthErrorCode.DUPLICATE_LOGIN_ID);
-            }
-            if (loadUserPort.existsDeletedByEmailSince(command.email(), now.minus(DELETED_EMAIL_COOLDOWN))) {
-                throw new BusinessException(AuthErrorCode.ACCOUNT_DELETED);
-            }
-        } catch (BusinessException ex) {
-            throw ex;
-        } catch (RuntimeException ex) {
-            throw new BusinessException(AuthErrorCode.SIGNUP_RETRYABLE);
-        }
-
         Instant proofExpiresAt;
         try {
             proofExpiresAt = emailVerificationPort.consumeProofAndGetExpiresAt(
@@ -96,6 +83,19 @@ public class SignUpService implements SignUpUseCase {
             throw new BusinessException(AuthErrorCode.INVALID_SIGNUP_PROOF);
         }
         registerProofRestore(command, proofExpiresAt);
+
+        try {
+            if (loadUserPort.existsActiveByEmail(command.email())) {
+                throw new BusinessException(AuthErrorCode.DUPLICATE_LOGIN_ID);
+            }
+            if (loadUserPort.existsDeletedByEmailSince(command.email(), now.minus(DELETED_EMAIL_COOLDOWN))) {
+                throw new BusinessException(AuthErrorCode.ACCOUNT_DELETED);
+            }
+        } catch (BusinessException ex) {
+            throw ex;
+        } catch (RuntimeException ex) {
+            throw new BusinessException(AuthErrorCode.SIGNUP_RETRYABLE);
+        }
 
         try {
             if (loadUserPort.existsByActiveLoginId(command.loginId().trim())) {
