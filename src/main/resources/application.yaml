@@ -1,54 +1,36 @@
 server:
-  port: 8080
+  # 외부 입구는 게이트웨이 8080이다. 이 프로세스는 빈 포트를 받아 Eureka에 등록한다.
+  port: ${SERVER_PORT:0}
   forward-headers-strategy: framework
 
 spring:
   application:
-    name: user-service
+    name: user-profile-service
   datasource:
-    url: ${SPRING_DATASOURCE_URL}
-    username: ${SPRING_DATASOURCE_USERNAME}
+    url: jdbc:mysql://localhost:3306/cmd_profile?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: user
+    # 빈 기본값을 두지 않는다. 없으면 기동이 실패한다. 로컬 값은 application-local.yml 이 .env 에서 읽는다.
     password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
-  data:
-    redis:
-      host: ${SPRING_DATA_REDIS_HOST}
-      port: ${SPRING_DATA_REDIS_PORT}
-      password: ${SPRING_DATA_REDIS_PASSWORD}
-  mail:
-    host: ${SPRING_MAIL_HOST:}
-    port: ${SPRING_MAIL_PORT:587}
-    username: ${SPRING_MAIL_USERNAME:}
-    password: ${SPRING_MAIL_PASSWORD:}
-    properties:
-      mail:
-        smtp:
-          auth: true
-          connectiontimeout: 5000
-          timeout: 5000
-          writetimeout: 5000
-          starttls:
-            enable: true
-            required: true
-
-auth:
-  jwt:
-    secret: ${JWT_SECRET}
-    access-ttl: 10m
-    refresh-ttl: 2d
-  verification:
-    otp-ttl: 3m
-    rate-limit-window: 1m
-    max-requests-per-window: 3
-    proof-ttl: 2m
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # cmd_profile 에 테이블이 먼저 생긴 경우 이력 테이블을 기준으로 맞춘다.
+    baseline-on-migrate: true
+    baseline-version: 1
 
 eureka:
   client:
     service-url:
-      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
     register-with-eureka: true
     fetch-registry: true
   instance:
+    instance-id: ${spring.application.name}:${random.int[10000,99999]}
     prefer-ip-address: true
 
 management:
