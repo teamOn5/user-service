@@ -1,5 +1,6 @@
 package com.teamon5.livepick.auth.adapter.in.web;
 
+import com.teamon5.livepick.auth.adapter.in.web.dto.SignUpResponse;
 import com.teamon5.livepick.auth.application.port.in.SignUpUseCase;
 import com.teamon5.livepick.auth.domain.model.UserRole;
 import com.teamon5.livepick.auth.domain.vo.EmailAddress;
@@ -26,7 +27,7 @@ public class SignUpController {
     }
 
     @PostMapping("/signup")
-    public ResponseEntity<ApiResponse<SignUpUseCase.Result>> signUp(
+    public ResponseEntity<ApiResponse<SignUpResponse>> signUp(
         @Valid @RequestBody SignUpRequest request
     ) {
         SignUpUseCase.Result result = signUpUseCase.signUp(new SignUpUseCase.Command(
@@ -37,7 +38,7 @@ public class SignUpController {
             request.role(),
             request.signupProofToken()
         ));
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.created(result));
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.created(SignUpResponse.from(result)));
     }
 
     public record SignUpRequest(
