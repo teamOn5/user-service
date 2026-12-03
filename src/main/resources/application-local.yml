@@ -1,0 +1,26 @@
+# 로컬 프로파일. Spring Boot 는 .env 를 자동으로 읽지 않는다.
+# 아래 import 가 teamOn5/config/.env 의 SPRING_DATASOURCE_PASSWORD 를 읽는다. 암호 값은 이 파일에 적지 않는다.
+# 경로는 작업 디렉터리 기준이다. 서비스 모듈이면 ./../config, 저장소 루트면 ./teamOn5/config, teamOn5 이면 ./config.
+# 그 밖에는 CONFIG_DIR 에 config 디렉터리를 슬래시(/) 경로로 넣는다.
+# Windows 에서 컨테이너 이름 livepick-mysql 은 풀리지 않는다. 호스트의 localhost:3306 을 쓴다.
+# 이 파일의 url 이 .env 의 SPRING_DATASOURCE_URL 보다 우선한다.
+
+spring:
+  config:
+    import:
+      - optional:file:${CONFIG_DIR:./../config}/.env[.properties]
+      - optional:file:${CONFIG_DIR:./teamOn5/config}/.env[.properties]
+      - optional:file:${CONFIG_DIR:./config}/.env[.properties]
+  datasource:
+    url: jdbc:mysql://localhost:3306/cmd_profile?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: user
+    password: ${SPRING_DATASOURCE_PASSWORD}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
+  instance:
+    instance-id: ${spring.application.name}:${random.int[10000,99999]}
+    hostname: localhost
+    prefer-ip-address: false

@@ -1,28 +1,26 @@
 spring:
   datasource:
-    url: jdbc:h2:mem:testdb;MODE=MySQL;DB_CLOSE_DELAY=-1
+    url: jdbc:h2:mem:profiledb;MODE=MySQL;DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver
     username: sa
     password:
   jpa:
     hibernate:
       ddl-auto: create-drop
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration
-      - org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration
+    open-in-view: false
+  flyway:
+    enabled: false
+  cloud:
+    discovery:
+      enabled: false
+    service-registry:
+      auto-registration:
+        enabled: false
 
 eureka:
   client:
     enabled: false
-
-auth:
-  jwt:
-    secret: test-only-jwt-secret-key-at-least-32-bytes-long-2026
-    access-ttl: 10m
-    refresh-ttl: 2d
-  verification:
-    otp-ttl: 3m
-    rate-limit-window: 1m
-    max-requests-per-window: 3
-    proof-ttl: 2m
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: http://localhost:8761/eureka
