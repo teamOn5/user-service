@@ -1,0 +1,100 @@
+package com.teamon5.livepick;
+
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaField;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.lang.ArchRule;
+import com.teamon5.livepick.profile.adapter.out.persistence.ProfileJpaRepository;
+import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
+import org.springframework.transaction.annotation.Transactional;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ArchitectureTest {
+
+    private final JavaClasses importedClasses = new ClassFileImporter()
+            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+            .importPackages("com.teamon5.livepick");
+
+    @Test
+    void domainDoesNotKnowJpaOrWeb() {
+        ArchRule rule = noClasses()
+                .that().resideInAPackage("..profile.domain..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        "..profile.application..",
+                        "..profile.adapter..",
+                        "jakarta.persistence..",
+                        "org.springframework.web..",
+                        "org.springframework.data..",
+                        "org.springframework.transaction.."
+                );
+        rule.check(importedClasses);
+    }
+
+    @Test
+    void applicationDoesNotDependOnAdapters() {
+        ArchRule rule = noClasses()
+                .that().resideInAPackage("..profile.application..")
+                .should().dependOnClassesThat().resideInAnyPackage("..profile.adapter..");
+        rule.check(importedClasses);
+    }
+
+    @Test
+    void controllerDoesNotCallRepository() {
+        ArchRule rule = noClasses()
+                .that().resideInAPackage("..profile.adapter.in..")
+                .should().dependOnClassesThat().resideInAnyPackage("..profile.adapter.out..");
+        rule.check(importedClasses);
+    }
+
+    @Test
+    void profileWriteMethodsAreTransactional() {
+        methods()
+                .that().areDeclaredInClassesThat().haveSimpleName("UpdateProfileService")
+                .and().haveName("update")
+                .should().beAnnotatedWith(Transactional.class)
+                .check(importedClasses);
+        methods()
+                .that().areDeclaredInClassesThat().haveSimpleName("CopyGradeLabelService")
+                .and().haveName("copy")
+                .should().beAnnotatedWith(Transactional.class)
+                .check(importedClasses);
+        methods()
+                .that().areDeclaredInClassesThat().haveSimpleName("OpenProfileService")
+                .and().haveName("open")
+                .should().beAnnotatedWith(Transactional.class)
+                .check(importedClasses);
+    }
+
+    @Test
+    void authTypesAndSecretFieldsAreGone() {
+        for (JavaClass javaClass : importedClasses) {
+            String simpleName = javaClass.getSimpleName().toLowerCase();
+            assertTrue(!simpleName.contains("jwt") && !simpleName.contains("otp")
+                    && !simpleName.contains("password") && !simpleName.contains("refreshtoken")
+                    && !simpleName.contains("gradeassignment"), javaClass.getName());
+            for (JavaField field : javaClass.getFields()) {
+                String fieldName = field.getName().toLowerCase();
+                assertTrue(!fieldName.contains("password") && !fieldName.contains("refreshtoken")
+                        && !fieldName.contains("otp"), javaClass.getName() + "." + field.getName());
+            }
+        }
+    }
+
+    @Test
+    void profileLookupUsesAccountUuidOnly() {
+        Set<String> names = Arrays.stream(ProfileJpaRepository.class.getDeclaredMethods())
+                .map(Method::getName)
+                .collect(Collectors.toSet());
+        assertEquals(Set.of("findByAccountUuid", "existsByNicknameAndAccountUuidNot"), names);
+    }
+}
