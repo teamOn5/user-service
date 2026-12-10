@@ -16,3 +16,20 @@
 프로필 행 저장과 프로필 아웃박스 기록만 한 트랜잭션이다. 아웃박스 발행, 메일, 계정 서비스 호출은 그 트랜잭션 밖에 둔다. 실패 메시지는 공통 모듈의 `BusinessException`과 `PROFILE` 접두 에러 코드다. 사용자에게는 `errorCode.message()`를 돌려주고, 상세 문자열은 로그에만 남긴다.
 
 스키마는 `src/main/resources/db/cmd_profile.sql`이다.
+
+## 마이페이지 대시보드 읽기 모델
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/api/v1/profiles/me/dashboard/summary` | 구독 쇼핑몰 수, 진행중 주문 수(배송준비 + 배송중) |
+
+`shop.events`(ShopSubscribed / ShopUnsubscribed)와 `order.events`(OrderPaid / OrderDeliveryUpdated / OrderCanceled)를 구독해 `dash_subscription`, `dash_order_shipment`에 상태 행을 둔다. 숫자는 조회할 때 센다.
+
+- 같은 이벤트는 `dash_processed_event`(eventId)로 한 번만 반영한다. 처리 기록은 14일 뒤 지운다.
+- envelope의 `occurredAt`이 반영된 상태보다 오래된 이벤트는 무시한다.
+- 진행중 주문은 쇼핑몰별 배송 단위로 센다. 상태는 order-service `DeliveryStatus` 값을 그대로 저장한다.
+- 형식이 잘못된 이벤트는 재시도 없이, 그 밖의 실패는 1초 간격 3번 재시도 후 `{topic}.dlq`로 옮긴다.
+- 처음 붙는 Consumer Group은 토픽의 처음부터 읽어 배포 전 이벤트도 반영한다.
+- 보유 쿠폰·미확인 알림·ON AIR 수는 발행되는 이벤트가 없어 각 서비스 API를 쓴다.
+
+Kafka 주소는 `SPRING_KAFKA_BOOTSTRAP_SERVERS`, 리스너는 `DASHBOARD_CONSUMER_ENABLED=false`로 끌 수 있다.

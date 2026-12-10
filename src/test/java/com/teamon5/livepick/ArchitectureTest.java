@@ -28,10 +28,10 @@ class ArchitectureTest {
     @Test
     void domainDoesNotKnowJpaOrWeb() {
         ArchRule rule = noClasses()
-                .that().resideInAPackage("..profile.domain..")
+                .that().resideInAnyPackage("..profile.domain..", "..dashboard.domain..")
                 .should().dependOnClassesThat().resideInAnyPackage(
-                        "..profile.application..",
-                        "..profile.adapter..",
+                        "..application..",
+                        "..adapter..",
                         "jakarta.persistence..",
                         "org.springframework.web..",
                         "org.springframework.data..",
@@ -43,16 +43,16 @@ class ArchitectureTest {
     @Test
     void applicationDoesNotDependOnAdapters() {
         ArchRule rule = noClasses()
-                .that().resideInAPackage("..profile.application..")
-                .should().dependOnClassesThat().resideInAnyPackage("..profile.adapter..");
+                .that().resideInAnyPackage("..profile.application..", "..dashboard.application..")
+                .should().dependOnClassesThat().resideInAnyPackage("..adapter..");
         rule.check(importedClasses);
     }
 
     @Test
     void controllerDoesNotCallRepository() {
         ArchRule rule = noClasses()
-                .that().resideInAPackage("..profile.adapter.in..")
-                .should().dependOnClassesThat().resideInAnyPackage("..profile.adapter.out..");
+                .that().resideInAnyPackage("..profile.adapter.in..", "..dashboard.adapter.in..")
+                .should().dependOnClassesThat().resideInAnyPackage("..adapter.out..");
         rule.check(importedClasses);
     }
 
@@ -61,6 +61,11 @@ class ArchitectureTest {
         methods()
                 .that().areDeclaredInClassesThat().haveSimpleName("UpdateProfileService")
                 .and().haveName("update")
+                .should().beAnnotatedWith(Transactional.class)
+                .check(importedClasses);
+        methods()
+                .that().areDeclaredInClassesThat().haveSimpleName("ApplyDashboardEventService")
+                .and().haveName("apply")
                 .should().beAnnotatedWith(Transactional.class)
                 .check(importedClasses);
         methods()

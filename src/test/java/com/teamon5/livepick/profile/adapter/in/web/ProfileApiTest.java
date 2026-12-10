@@ -176,8 +176,9 @@ class ProfileApiTest {
         var names = entityManager.getMetamodel().getEntities().stream()
                 .map(entity -> entity.getName())
                 .toList();
-        assertEquals(java.util.List.of("ProfileJpaEntity", "ProfileOutboxJpaEntity"),
-                names.stream().sorted().toList());
+        assertTrue(names.containsAll(java.util.List.of("ProfileJpaEntity", "ProfileOutboxJpaEntity")));
+        assertTrue(names.stream().noneMatch(name -> name.startsWith("User") || name.contains("Password")
+                || name.contains("Token") || name.contains("Grade")), names.toString());
         var columns = entityManager.getMetamodel().entity(ProfileJpaEntity.class).getAttributes().stream()
                 .map(attribute -> attribute.getName())
                 .toList();
