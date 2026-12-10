@@ -19,7 +19,7 @@ class ProfileTest {
 
     @Test
     void 프로필_수정은_입력값을_반영한다() {
-        Profile profile = Profile.open(AccountUuid.parse(ACCOUNT_ID));
+        Profile profile = Profile.open(AccountUuid.parse(ACCOUNT_ID), ProfileType.BUYER);
 
         profile.change(
                 Nickname.of("닉네임"),

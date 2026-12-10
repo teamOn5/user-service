@@ -7,8 +7,10 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
 import com.teamon5.livepick.profile.adapter.out.persistence.ProfileJpaRepository;
+import com.teamon5.livepick.profile.adapter.out.persistence.SellerProfileJpaRepository;
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
@@ -115,9 +117,11 @@ class ArchitectureTest {
 
     @Test
     void profileLookupUsesAccountUuidOnly() {
-        Set<String> names = Arrays.stream(ProfileJpaRepository.class.getDeclaredMethods())
-                .map(Method::getName)
-                .collect(Collectors.toSet());
-        assertEquals(Set.of("findByAccountUuid", "existsByNicknameAndAccountUuidNot"), names);
+        for (Class<?> repository : List.of(ProfileJpaRepository.class, SellerProfileJpaRepository.class)) {
+            Set<String> names = Arrays.stream(repository.getDeclaredMethods())
+                    .map(Method::getName)
+                    .collect(Collectors.toSet());
+            assertEquals(Set.of("findByAccountUuid"), names, repository.getSimpleName());
+        }
     }
 }

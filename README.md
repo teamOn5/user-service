@@ -15,6 +15,8 @@
 
 프로필 행 저장과 프로필 아웃박스 기록만 한 트랜잭션이다. 아웃박스 발행, 메일, 계정 서비스 호출은 그 트랜잭션 밖에 둔다. 실패 메시지는 공통 모듈의 `BusinessException`과 `PROFILE` 접두 에러 코드다. 사용자에게는 `errorCode.message()`를 돌려주고, 상세 문자열은 로그에만 남긴다.
 
+구매자 프로필은 `user_profiles`, 판매자 프로필은 `seller_profiles`에 둔다. 닉네임은 두 테이블을 합쳐 하나만 쓸 수 있도록 `profile_nicknames`(PK `nickname`)에 함께 등록한다. 지금 API는 구매자 프로필만 다루고, `X-User-Role`로 고르는 것은 U-04에서 붙인다.
+
 스키마는 `src/main/resources/db/cmd_profile.sql`이다.
 
 ## 마이페이지 대시보드 읽기 모델

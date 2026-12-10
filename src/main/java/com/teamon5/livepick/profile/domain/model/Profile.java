@@ -10,6 +10,7 @@ import java.util.Objects;
 public final class Profile {
 
     private final AccountUuid accountUuid;
+    private final ProfileType type;
     private Nickname nickname;
     private DisplayName displayName;
     private ImageRef imageRef;
@@ -17,30 +18,33 @@ public final class Profile {
 
     private Profile(
             AccountUuid accountUuid,
+            ProfileType type,
             Nickname nickname,
             DisplayName displayName,
             ImageRef imageRef,
             Contact contact
     ) {
         this.accountUuid = Objects.requireNonNull(accountUuid, "accountUuid");
+        this.type = Objects.requireNonNull(type, "type");
         this.nickname = nickname;
         this.displayName = displayName;
         this.imageRef = imageRef == null ? ImageRef.of(null) : imageRef;
         this.contact = contact == null ? Contact.of(null) : contact;
     }
 
-    public static Profile open(AccountUuid accountUuid) {
-        return new Profile(accountUuid, null, null, ImageRef.of(null), Contact.of(null));
+    public static Profile open(AccountUuid accountUuid, ProfileType type) {
+        return new Profile(accountUuid, type, null, null, ImageRef.of(null), Contact.of(null));
     }
 
     public static Profile restore(
             AccountUuid accountUuid,
+            ProfileType type,
             Nickname nickname,
             DisplayName displayName,
             ImageRef imageRef,
             Contact contact
     ) {
-        return new Profile(accountUuid, nickname, displayName, imageRef, contact);
+        return new Profile(accountUuid, type, nickname, displayName, imageRef, contact);
     }
 
     public void change(Nickname nickname, DisplayName displayName, ImageRef imageRef, Contact contact) {
@@ -52,6 +56,10 @@ public final class Profile {
 
     public AccountUuid accountUuid() {
         return accountUuid;
+    }
+
+    public ProfileType type() {
+        return type;
     }
 
     public Nickname nickname() {
