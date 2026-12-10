@@ -2,6 +2,7 @@ package com.teamon5.livepick.profile.adapter.in.web;
 
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
+import com.teamon5.livepick.profile.adapter.in.web.docs.ProfileControllerDocs;
 import com.teamon5.livepick.profile.adapter.in.web.dto.ProfileResponse;
 import com.teamon5.livepick.profile.adapter.in.web.dto.UpdateProfileRequest;
 import com.teamon5.livepick.profile.application.port.in.GetProfileUseCase;
@@ -18,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/profiles")
-public class ProfileController {
+public class ProfileController implements ProfileControllerDocs {
 
     public static final String ACCOUNT_ID_HEADER = "X-Account-Id";
 
@@ -30,6 +31,7 @@ public class ProfileController {
         this.updateProfileUseCase = updateProfileUseCase;
     }
 
+    @Override
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<ProfileResponse>> me(
             @RequestHeader(value = ACCOUNT_ID_HEADER, required = false) String accountId
@@ -38,6 +40,7 @@ public class ProfileController {
         return ApiResponses.ok(ProfileResponse.from(view));
     }
 
+    @Override
     @PatchMapping("/me")
     public ResponseEntity<ApiResponse<ProfileResponse>> update(
             @RequestHeader(value = ACCOUNT_ID_HEADER, required = false) String accountId,
