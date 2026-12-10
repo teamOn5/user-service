@@ -1,6 +1,7 @@
 package com.teamon5.livepick.profile.adapter.in.web.docs;
 
 import com.msa.common.web.response.ApiResponse;
+import com.teamon5.livepick.profile.adapter.in.web.dto.NicknameAvailabilityResponse;
 import com.teamon5.livepick.profile.adapter.in.web.dto.ProfileResponse;
 import com.teamon5.livepick.profile.adapter.in.web.dto.UpdateProfileRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -68,4 +69,26 @@ public interface ProfileControllerDocs {
                     @ExampleObject(name = "닉네임 규칙 위반 (400 PROFILE4003)",
                             value = ProfileApiExamples.UPDATE_INVALID_NICKNAME)}))
             UpdateProfileRequest request);
+
+    @Operation(summary = "닉네임 사용 가능 확인",
+            description = "\"중복 확인\" 버튼용. 형식부터 검사하고, 구매자·판매자를 합쳐 다른 계정이 쓰는지 본다."
+                    + " 내 현재 닉네임이면 available=true. 확인은 예약이 아니라 저장할 때 다시 검사한다(선점되면 409 PROFILE4090).")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+                    description = "확인 성공"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+                    description = "닉네임 형식 오류(PROFILE4003)"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
+                    description = ProfileApiExamples.UNAUTHORIZED),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+                    description = ProfileApiExamples.FORBIDDEN)
+    })
+    ResponseEntity<ApiResponse<NicknameAvailabilityResponse>> nicknameAvailability(
+            @Parameter(description = ProfileApiExamples.ACCOUNT_ID_DESCRIPTION, example = ProfileApiExamples.ACCOUNT_ID)
+            String accountId,
+            @Parameter(description = ProfileApiExamples.ROLE_DESCRIPTION, example = "MEMBER") String role,
+            @Parameter(description = "확인할 닉네임. 2~20자 한글·영문·숫자·_", examples = {
+                    @ExampleObject(name = "형식에 맞음", value = "구매자01"),
+                    @ExampleObject(name = "형식 오류 (400 PROFILE4003)", value = "a")})
+            String nickname);
 }
