@@ -11,30 +11,34 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 
-@Tag(name = "프로필", description = "내 프로필(닉네임, 표시 이름, 이미지, 연락처) 조회·수정 API")
+@Tag(name = "프로필", description = "내 프로필(닉네임, 표시 이름, 이미지, 연락처) 조회·수정 API."
+        + " X-User-Role로 구매자(MEMBER)·판매자(SELLER) 프로필을 고른다.")
 public interface ProfileControllerDocs {
 
     @Operation(summary = "내 프로필 조회",
-            description = "X-Account-Id 계정의 프로필을 조회한다.")
+            description = "X-Account-Id 계정의 프로필을 조회한다. imageUrl은 사진 저장소(U-07) 전까지 null이다.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
                     description = "조회 성공"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
                     description = ProfileApiExamples.UNAUTHORIZED),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+                    description = ProfileApiExamples.FORBIDDEN),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
-                    description = "프로필이 아직 없음(PROFILE4040)")
+                    description = "이 역할의 프로필이 없음(PROFILE4040)")
     })
     ResponseEntity<ApiResponse<ProfileResponse>> me(
             @Parameter(description = ProfileApiExamples.ACCOUNT_ID_DESCRIPTION, examples = {
                     @ExampleObject(name = "테스트 계정", value = ProfileApiExamples.ACCOUNT_ID),
                     @ExampleObject(name = "uuid 형식 아님 (401 COMMON4010)",
                             value = ProfileApiExamples.INVALID_ACCOUNT_ID)})
-            String accountId);
+            String accountId,
+            @Parameter(description = ProfileApiExamples.ROLE_DESCRIPTION, example = "MEMBER") String role);
 
     @Operation(summary = "내 프로필 수정",
-            description = "nickname, displayName, imageRef, contact를 본문 값으로 통째로 바꾼다."
-                    + " 본문에 없는 imageRef·contact는 비워진다(부분 수정이 아님)."
-                    + " 프로필이 없으면 새로 만든다.")
+            description = "보낸 필드만 바꾸고, 빠지거나 null인 필드는 그대로 둔다(부분 수정)."
+                    + " imageRef·contact는 전환 기간에만 받으며 빈 문자열이면 지운다."
+                    + " 프로필이 없으면 만들지 않는다(404). 같은 계정의 동시 수정은 프로필 행 잠금으로 줄 세운다.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
                     description = "수정 성공"),
@@ -43,6 +47,10 @@ public interface ProfileControllerDocs {
                             + " 연락처(PROFILE4006) 형식 오류"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
                     description = ProfileApiExamples.UNAUTHORIZED),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+                    description = ProfileApiExamples.FORBIDDEN),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+                    description = "이 역할의 프로필이 없음(PROFILE4040)"),
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
                     description = "다른 계정이 쓰는 닉네임(PROFILE4090), 저장 충돌(PROFILE4091)")
     })
@@ -52,10 +60,11 @@ public interface ProfileControllerDocs {
                     @ExampleObject(name = "uuid 형식 아님 (401 COMMON4010)",
                             value = ProfileApiExamples.INVALID_ACCOUNT_ID)})
             String accountId,
+            @Parameter(description = ProfileApiExamples.ROLE_DESCRIPTION, example = "MEMBER") String role,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(examples = {
-                    @ExampleObject(name = "전체 수정 (200)", value = ProfileApiExamples.UPDATE_FULL),
-                    @ExampleObject(name = "필수 값만, 이미지·연락처는 비워짐 (200)",
-                            value = ProfileApiExamples.UPDATE_REQUIRED_ONLY),
+                    @ExampleObject(name = "닉네임·표시 이름 수정 (200)", value = ProfileApiExamples.UPDATE_FULL),
+                    @ExampleObject(name = "표시 이름만 수정, 나머지 그대로 (200)",
+                            value = ProfileApiExamples.UPDATE_DISPLAY_NAME_ONLY),
                     @ExampleObject(name = "닉네임 규칙 위반 (400 PROFILE4003)",
                             value = ProfileApiExamples.UPDATE_INVALID_NICKNAME)}))
             UpdateProfileRequest request);

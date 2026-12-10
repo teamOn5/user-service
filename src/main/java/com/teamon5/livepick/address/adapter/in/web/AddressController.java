@@ -1,7 +1,5 @@
 package com.teamon5.livepick.address.adapter.in.web;
 
-import com.msa.common.core.error.BusinessException;
-import com.msa.common.core.type.UserRole;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.address.adapter.in.web.docs.AddressControllerDocs;
@@ -12,7 +10,7 @@ import com.teamon5.livepick.address.application.port.in.ChangeDefaultAddressUseC
 import com.teamon5.livepick.address.application.port.in.DeleteAddressUseCase;
 import com.teamon5.livepick.address.application.port.in.GetAddressesUseCase;
 import com.teamon5.livepick.address.application.port.in.UpdateAddressUseCase;
-import com.teamon5.livepick.profile.domain.exception.ProfileErrorCode;
+import com.teamon5.livepick.profile.domain.model.ProfileType;
 import com.teamon5.livepick.profile.domain.vo.AccountUuid;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
@@ -132,12 +130,10 @@ public class AddressController implements AddressControllerDocs {
         return ApiResponses.ok(AddressResponse.from(changeDefaultAddressUseCase.changeDefault(account, addressId)));
     }
 
-    // MANAGER 는 프로필이 없어 배송지도 없다 (D-2).
+    // MANAGER 와 모르는 역할은 프로필이 없어 배송지도 없다 (403 PROFILE4030, D-2).
     private AccountUuid owner(String accountId, String role) {
         AccountUuid account = AccountUuid.parse(accountId);
-        if (UserRole.MANAGER.name().equals(role)) {
-            throw new BusinessException(ProfileErrorCode.MYPAGE_FORBIDDEN_ROLE, "address");
-        }
+        ProfileType.fromRole(role);
         return account;
     }
 }

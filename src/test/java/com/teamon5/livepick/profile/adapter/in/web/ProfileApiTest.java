@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.teamon5.livepick.profile.adapter.out.persistence.ProfileJpaEntity;
 import com.teamon5.livepick.profile.adapter.out.persistence.ProfileOutboxJpaEntity;
 import com.teamon5.livepick.profile.adapter.out.persistence.ProfileOutboxJpaRepository;
+import com.teamon5.livepick.profile.adapter.out.persistence.SellerProfileJpaEntity;
+import com.teamon5.livepick.profile.adapter.out.persistence.SellerProfileJpaRepository;
 import com.teamon5.livepick.profile.domain.event.ProfileEvent;
 import com.teamon5.livepick.profile.domain.exception.ProfileErrorCode;
 import jakarta.persistence.EntityManager;
@@ -37,6 +39,9 @@ class ProfileApiTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private SellerProfileJpaRepository sellers;
 
     private MockMvc mockMvc;
 
@@ -155,6 +160,70 @@ class ProfileApiTest {
         );
         assertTrue(events.payloads().stream().noneMatch(payload -> payload.contains("password") || payload.contains("secret") || payload.contains("gradeLabel")));
         assertTrue(events.unpublished());
+    }
+
+    @Test
+    void 구매자_응답에_역할과_수정_시각을_준다() throws Exception {
+        String accountUuid = UUID.randomUUID().toString();
+        saveProfile(accountUuid, nickname(), "가입 이름");
+
+        mockMvc.perform(get("/api/v1/profiles/me")
+                        .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
+                        .header(ProfileController.USER_ROLE_HEADER, "MEMBER"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.role").value("MEMBER"))
+                .andExpect(jsonPath("$.data.updatedAt").isString())
+                .andExpect(jsonPath("$.data.imageUrl").isEmpty());
+    }
+
+    @Test
+    void 판매자_역할은_판매자_프로필을_조회하고_수정한다() throws Exception {
+        String accountUuid = UUID.randomUUID().toString();
+        String buyerNickname = nickname();
+        saveProfile(accountUuid, buyerNickname, "구매 이름");
+        mockMvc.perform(get("/api/v1/profiles/me")
+                        .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
+                        .header(ProfileController.USER_ROLE_HEADER, "SELLER"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ProfileErrorCode.PROFILE_NOT_FOUND.code()));
+
+        String sellerAccount = UUID.randomUUID().toString();
+        SellerProfileJpaEntity seller = SellerProfileJpaEntity.create(sellerAccount, java.time.Instant.now());
+        seller.apply(nickname(), "판매 이름", null, null, java.time.Instant.now());
+        sellers.saveAndFlush(seller);
+
+        mockMvc.perform(patch("/api/v1/profiles/me")
+                        .header(ProfileController.ACCOUNT_ID_HEADER, sellerAccount)
+                        .header(ProfileController.USER_ROLE_HEADER, "SELLER")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"displayName":"새 가게 이름"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.role").value("SELLER"))
+                .andExpect(jsonPath("$.data.displayName").value("새 가게 이름"));
+        assertEquals("새 가게 이름", sellers.findByAccountUuid(sellerAccount).orElseThrow().getDisplayName());
+    }
+
+    @Test
+    void MANAGER와_모르는_역할은_403() throws Exception {
+        String accountUuid = UUID.randomUUID().toString();
+        saveProfile(accountUuid, nickname(), "가입 이름");
+
+        mockMvc.perform(get("/api/v1/profiles/me")
+                        .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
+                        .header(ProfileController.USER_ROLE_HEADER, "MANAGER"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(ProfileErrorCode.MYPAGE_FORBIDDEN_ROLE.code()));
+        mockMvc.perform(patch("/api/v1/profiles/me")
+                        .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
+                        .header(ProfileController.USER_ROLE_HEADER, "ADMIN")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"displayName":"새 이름"}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(ProfileErrorCode.MYPAGE_FORBIDDEN_ROLE.code()));
     }
 
     @Test

@@ -20,7 +20,8 @@
 
 - 구매자(`MEMBER`)는 `user_profiles`, 판매자(`SELLER`)는 `seller_profiles`에 저장한다. 화면은 같은 마이페이지를 쓴다.
 - API 경로와 응답 모양은 둘이 같다. 서버가 `X-User-Role`로 테이블을 고른다 (D-2). 응답의 `role`로 화면 배지("유저 롤")를 그린다.
-- `MANAGER`는 프로필이 없다. 마이페이지 API를 부르면 `403 PROFILE4030`.
+- `MANAGER`는 프로필이 없다. 마이페이지 API를 부르면 `403 PROFILE4030`. 모르는 역할 값도 `403 PROFILE4030`이다.
+- `X-User-Role`이 없으면(서비스 직접 호출) `MEMBER`로 본다.
 - 닉네임은 두 테이블을 합쳐 하나만 쓸 수 있다 (D-1).
 
 ---
@@ -39,7 +40,7 @@
 | `role` | String | **추가.** `MEMBER` / `SELLER` |
 | `nickname` | String | 닉네임 |
 | `displayName` | String | 표시 이름 (헤더 이름 칩) |
-| `imageUrl` | String? | **추가.** 프로필 사진 주소. 없으면 null (화면은 닉네임 첫 글자) |
+| `imageUrl` | String? | **추가.** 프로필 사진 주소. 없으면 null (화면은 닉네임 첫 글자). 사진 저장소(U-07) 전까지 항상 null |
 | `imageRef` | String? | 저장된 이미지 키. 하위 호환용, 프론트 전환 후 제거 |
 | `contact` | String? | 휴대폰 번호(숫자만). 홈 화면 마스킹은 프론트가 한다 |
 | `updatedAt` | String | **추가.** 마지막 정보 변경 시각 |
@@ -63,10 +64,12 @@
 |---|---|
 | `400 PROFILE4003` | 닉네임 형식 오류 |
 | `400 PROFILE4004` | 표시 이름 형식 오류 |
+| `403 PROFILE4030` | `MANAGER`, 모르는 역할 |
+| `404 PROFILE4040` | 이 역할의 프로필이 없음. 수정으로 프로필을 만들지 않는다 (개설은 내부 API) |
 | `409 PROFILE4090` | 닉네임 중복 (중복 확인 후 저장 사이에 선점된 경우 포함) |
 
-- 지금은 `nickname`·`displayName` 필수, `imageRef`·`contact`를 빼면 지워지는 **전체 교체**다. 프론트는 현재 값을 읽어 합쳐 보내므로 부분 수정으로 바꿔도 깨지지 않는다.
-- 사진과 휴대폰 번호는 화면에서 따로 저장하므로 1-4, 1-5로 뺀다. 전환 기간에는 `imageRef`·`contact`도 받되, 보내지 않으면 그대로 둔다.
+- 같은 계정의 동시 수정은 프로필 행 `SELECT … FOR UPDATE`로 줄 세운다. 다른 필드를 동시에 고쳐도 둘 다 남는다.
+- 사진과 휴대폰 번호는 화면에서 따로 저장하므로 1-4, 1-5로 뺀다. 전환 기간에는 `imageRef`·`contact`도 받되, 보내지 않으면 그대로 두고 빈 문자열이면 지운다.
 
 ### 1-3. 닉네임 사용 가능 확인 `GET /api/v1/profiles/nicknames/availability?nickname={nickname}`
 
