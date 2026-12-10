@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProfileController implements ProfileControllerDocs {
 
     public static final String ACCOUNT_ID_HEADER = "X-Account-Id";
+    public static final String USER_ROLE_HEADER = "X-User-Role";
 
     private final GetProfileUseCase getProfileUseCase;
     private final UpdateProfileUseCase updateProfileUseCase;
@@ -35,9 +36,11 @@ public class ProfileController implements ProfileControllerDocs {
     @Override
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<ProfileResponse>> me(
-            @RequestHeader(value = ACCOUNT_ID_HEADER, required = false) String accountId
+            @RequestHeader(value = ACCOUNT_ID_HEADER, required = false) String accountId,
+            @RequestHeader(value = USER_ROLE_HEADER, required = false) String role
     ) {
-        ProfileView view = getProfileUseCase.getMine(AccountUuid.parse(accountId), ProfileType.BUYER);
+        AccountUuid account = AccountUuid.parse(accountId);
+        ProfileView view = getProfileUseCase.getMine(account, ProfileType.fromRole(role));
         return ApiResponses.ok(ProfileResponse.from(view));
     }
 
@@ -45,11 +48,13 @@ public class ProfileController implements ProfileControllerDocs {
     @PatchMapping("/me")
     public ResponseEntity<ApiResponse<ProfileResponse>> update(
             @RequestHeader(value = ACCOUNT_ID_HEADER, required = false) String accountId,
+            @RequestHeader(value = USER_ROLE_HEADER, required = false) String role,
             @RequestBody UpdateProfileRequest request
     ) {
+        AccountUuid account = AccountUuid.parse(accountId);
         ProfileView view = updateProfileUseCase.update(new UpdateProfileUseCase.Command(
-                AccountUuid.parse(accountId),
-                ProfileType.BUYER,
+                account,
+                ProfileType.fromRole(role),
                 request.nickname(),
                 request.displayName(),
                 request.imageRef(),

@@ -132,6 +132,13 @@ class AddressApiTest {
     }
 
     @Test
+    void 모르는_역할은_403_PROFILE4030() throws Exception {
+        mockMvc.perform(get(ADDRESSES).header("X-Account-Id", accountUuid).header("X-User-Role", "ADMIN"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("PROFILE4030"));
+    }
+
+    @Test
     void 프로필이_없는_계정이_추가하면_404_PROFILE4040() throws Exception {
         mockMvc.perform(post(ADDRESSES).header("X-Account-Id", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON).content(body("집", false)))

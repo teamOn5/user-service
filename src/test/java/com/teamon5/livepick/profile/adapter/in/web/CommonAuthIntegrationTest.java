@@ -90,7 +90,7 @@ class CommonAuthIntegrationTest {
             String renamed = nickname();
             mockMvc.perform(patch("/api/v1/profiles/me")
                             .header(AuthHeaders.ACCOUNT_ID, accountUuid)
-                            .header(AuthHeaders.USER_ROLE, "SELLER")
+                            .header(AuthHeaders.USER_ROLE, "MEMBER")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
                                     {"nickname":"%s","displayName":"새 이름","imageRef":null,"contact":"010-2"}

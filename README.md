@@ -11,11 +11,13 @@
 | GET | `/api/v1/profiles/me` | 내 프로필 조회 |
 | PATCH | `/api/v1/profiles/me` | 닉네임, 표시 이름, 이미지 참조, 연락처 수정 |
 
-수정 본문은 `nickname`, `displayName`, `imageRef`, `contact`만 반영한다.
+- `X-User-Role`로 프로필을 고른다: `MEMBER`(또는 헤더 없음) → 구매자, `SELLER` → 판매자, `MANAGER`·모르는 값 → `403 PROFILE4030`.
+- 수정은 부분 수정이다. `nickname`, `displayName`, `imageRef`, `contact` 중 보낸 값만 바꾸고, 프로필이 없으면 `404 PROFILE4040`이다.
+- 같은 계정의 동시 수정은 프로필 행 잠금으로 줄 세운다. 요청 예시는 `http/profile.http`.
 
 프로필 행 저장과 프로필 아웃박스 기록만 한 트랜잭션이다. 아웃박스 발행, 메일, 계정 서비스 호출은 그 트랜잭션 밖에 둔다. 실패 메시지는 공통 모듈의 `BusinessException`과 `PROFILE` 접두 에러 코드다. 사용자에게는 `errorCode.message()`를 돌려주고, 상세 문자열은 로그에만 남긴다.
 
-구매자 프로필은 `user_profiles`, 판매자 프로필은 `seller_profiles`에 둔다. 닉네임은 두 테이블을 합쳐 하나만 쓸 수 있도록 `profile_nicknames`(PK `nickname`)에 함께 등록한다. 지금 API는 구매자 프로필만 다루고, `X-User-Role`로 고르는 것은 U-04에서 붙인다.
+구매자 프로필은 `user_profiles`, 판매자 프로필은 `seller_profiles`에 둔다. 닉네임은 두 테이블을 합쳐 하나만 쓸 수 있도록 `profile_nicknames`(PK `nickname`)에 함께 등록한다. 판매자 프로필을 여는 경로는 U-03(개설 시 역할)에서 붙인다.
 
 스키마는 `src/main/resources/db/cmd_profile.sql`이다.
 
