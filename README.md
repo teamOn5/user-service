@@ -33,3 +33,18 @@
 - 보유 쿠폰·미확인 알림·ON AIR 수는 발행되는 이벤트가 없어 각 서비스 API를 쓴다.
 
 Kafka 주소는 `SPRING_KAFKA_BOOTSTRAP_SERVERS`, 리스너는 `DASHBOARD_CONSUMER_ENABLED=false`로 끌 수 있다.
+
+## 배송지
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/api/v1/profiles/me/addresses` | 내 배송지 목록 (기본 먼저, 나머지는 등록 순) |
+| POST | `/api/v1/profiles/me/addresses` | 배송지 추가 |
+| PATCH | `/api/v1/profiles/me/addresses/{addressId}` | 배송지 수정 |
+| DELETE | `/api/v1/profiles/me/addresses/{addressId}` | 배송지 삭제 (기본 배송지는 불가) |
+| PUT | `/api/v1/profiles/me/addresses/{addressId}/default` | 기본 배송지 변경 |
+
+- 계정당 최대 3개, 기본은 항상 1개다. 첫 배송지는 자동으로 기본이 된다.
+- 같은 계정의 동시 요청은 `user_profiles` 행 `SELECT … FOR UPDATE`로 줄 세운다. 프로필이 없으면 `404 PROFILE4040`.
+- 기본 1개는 DB의 생성 컬럼 `default_owner` UNIQUE로 한 번 더 막는다.
+- `X-User-Role`이 `MANAGER`면 `403 PROFILE4030`. 요청 예시는 `http/address.http`.

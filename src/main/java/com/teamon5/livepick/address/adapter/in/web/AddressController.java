@@ -4,6 +4,7 @@ import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.type.UserRole;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
+import com.teamon5.livepick.address.adapter.in.web.docs.AddressControllerDocs;
 import com.teamon5.livepick.address.adapter.in.web.dto.AddressRequest;
 import com.teamon5.livepick.address.adapter.in.web.dto.AddressResponse;
 import com.teamon5.livepick.address.application.port.in.AddAddressUseCase;
@@ -28,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/profiles/me/addresses")
-public class AddressController {
+public class AddressController implements AddressControllerDocs {
 
     private static final String ACCOUNT_ID_HEADER = "X-Account-Id";
     private static final String USER_ROLE_HEADER = "X-User-Role";
@@ -53,6 +54,7 @@ public class AddressController {
         this.changeDefaultAddressUseCase = changeDefaultAddressUseCase;
     }
 
+    @Override
     @GetMapping
     public ResponseEntity<ApiResponse<List<AddressResponse>>> list(
             @RequestHeader(value = ACCOUNT_ID_HEADER, required = false) String accountId,
@@ -62,6 +64,7 @@ public class AddressController {
         return ApiResponses.ok(getAddressesUseCase.getAll(account).stream().map(AddressResponse::from).toList());
     }
 
+    @Override
     @PostMapping
     public ResponseEntity<ApiResponse<AddressResponse>> add(
             @RequestHeader(value = ACCOUNT_ID_HEADER, required = false) String accountId,
@@ -83,6 +86,7 @@ public class AddressController {
         ))));
     }
 
+    @Override
     @PatchMapping("/{addressId}")
     public ResponseEntity<ApiResponse<AddressResponse>> update(
             @RequestHeader(value = ACCOUNT_ID_HEADER, required = false) String accountId,
@@ -106,6 +110,7 @@ public class AddressController {
         ))));
     }
 
+    @Override
     @DeleteMapping("/{addressId}")
     public ResponseEntity<ApiResponse<Void>> delete(
             @RequestHeader(value = ACCOUNT_ID_HEADER, required = false) String accountId,
@@ -116,6 +121,7 @@ public class AddressController {
         return ApiResponses.ok();
     }
 
+    @Override
     @PutMapping("/{addressId}/default")
     public ResponseEntity<ApiResponse<AddressResponse>> changeDefault(
             @RequestHeader(value = ACCOUNT_ID_HEADER, required = false) String accountId,
