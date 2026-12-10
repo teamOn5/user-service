@@ -19,9 +19,11 @@ import org.springframework.stereotype.Component;
 public class ProfilePersistenceAdapter implements LoadProfilePort, SaveProfilePort {
 
     private final ProfileJpaRepository profiles;
+    private final ProfileNicknameJpaRepository nicknames;
 
-    public ProfilePersistenceAdapter(ProfileJpaRepository profiles) {
+    public ProfilePersistenceAdapter(ProfileJpaRepository profiles, ProfileNicknameJpaRepository nicknames) {
         this.profiles = profiles;
+        this.nicknames = nicknames;
     }
 
     @Override
@@ -31,12 +33,13 @@ public class ProfilePersistenceAdapter implements LoadProfilePort, SaveProfilePo
 
     @Override
     public boolean nicknameTakenByOther(String nickname, String accountUuid) {
-        return profiles.existsByNicknameAndAccountUuidNot(nickname, accountUuid);
+        return nicknames.existsByNicknameAndAccountUuidNot(nickname, accountUuid);
     }
 
     @Override
     public void save(Profile profile) {
         Instant now = Instant.now();
+        registerNickname(profile.nickname().value(), profile.accountUuid().value(), now);
         ProfileJpaEntity entity = profiles.findByAccountUuid(profile.accountUuid().value())
                 .orElseGet(() -> ProfileJpaEntity.create(profile.accountUuid().value(), now));
         entity.apply(
@@ -53,6 +56,23 @@ public class ProfilePersistenceAdapter implements LoadProfilePort, SaveProfilePo
                 throw new BusinessException(ProfileErrorCode.DUPLICATE_NICKNAME, "nickname unique");
             }
             throw new BusinessException(ProfileErrorCode.PROFILE_SAVE_CONFLICT, "profile unique");
+        }
+    }
+
+    // 이전 닉네임을 지우고 새 닉네임을 등록한다. 같은 닉네임을 동시에 등록하면 PK 가 하나만 받아 준다.
+    private void registerNickname(String nickname, String accountUuid, Instant now) {
+        Optional<ProfileNicknameJpaEntity> current = nicknames.findByAccountUuid(accountUuid);
+        if (current.isPresent() && current.get().getNickname().equals(nickname)) {
+            return;
+        }
+        current.ifPresent(row -> {
+            nicknames.delete(row);
+            nicknames.flush();
+        });
+        try {
+            nicknames.saveAndFlush(ProfileNicknameJpaEntity.create(nickname, accountUuid, now));
+        } catch (DataIntegrityViolationException ex) {
+            throw new BusinessException(ProfileErrorCode.DUPLICATE_NICKNAME, "nickname registry");
         }
     }
 
