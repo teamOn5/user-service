@@ -1,6 +1,6 @@
 # user-service
 
-MSA 프로젝트(teamOn5)의 유저 프로필 서버(`user-profile-service`). Java + Spring Boot, 헥사고날 아키텍처.
+MSA 프로젝트(teamOn5)의 유저 프로필 서버(`user-profile-service`). Java + Spring Boot, 레이어 우선 헥사고날 아키텍처(auth-service와 같은 배치).
 구매자·판매자 프로필, 배송지, 최근 본 콘텐츠, 마이페이지 요약 읽기 모델을 담당한다. 로그인·비밀번호·이메일·탈퇴는 auth-service 소유다.
 
 ## 상세 문서
@@ -9,7 +9,7 @@ MSA 프로젝트(teamOn5)의 유저 프로필 서버(`user-profile-service`). Ja
 
 | 문서 | 내용 | 읽어야 할 때 |
 |---|---|---|
-| [AGENTS.md](AGENTS.md) | 라우팅·인프라, 헥사고날 패키지 구조, 데이터 소유 경계, 확정 정책, 미결정 정책 | 모든 작업 전 (반드시) |
+| [AGENTS.md](AGENTS.md) | 라우팅·인프라, 레이어 우선 헥사고날 패키지 구조, 데이터 소유 경계, 확정 정책, 미결정 정책 | 모든 작업 전 (반드시) |
 | [LOOP.md](LOOP.md) | 분석 → 계획 → 설계 → 구현 → 테스트 → 검증 루프, 완료 보고 형식 | 기능 구현을 시작할 때 |
 | [docs/development_plan.md](docs/development_plan.md) | 백로그(U-xx), 결정 사항(D-xx), 이슈 초안, 타 팀 요청 | 이슈 발행·작업 시작 요청을 받았을 때 |
 | [docs/profile_api_spec.md](docs/profile_api_spec.md) | 마이페이지·내부 API 경로, 요청·응답, 에러 코드 | API 작업 |
@@ -50,15 +50,15 @@ MSA 프로젝트(teamOn5)의 유저 프로필 서버(`user-profile-service`). Ja
 
 ## 패키지 구조
 
-기본 패키지 `com.teamon5.livepick`. 모듈 목록, 모듈 내부 구조, 레이어 규칙은 [AGENTS.md 2장](AGENTS.md#2-아키텍처--패키지-구조-헥사고날)을 따른다.
+기본 패키지 `com.teamon5.livepick`. 구조와 레이어 규칙은 [AGENTS.md 2장](AGENTS.md#2-아키텍처--패키지-구조-레이어-우선-헥사고날)을 따른다.
 
-- `profile`, `address`, `recentview`, `dashboard` 모듈, 각 모듈은 `domain` / `application(port.in, port.out, service, view)` / `adapter(in, out)`
-- 레이어드(`presentation`, `infrastructure`) 패키지를 만들지 않는다.
-- 모듈과 하위 패키지는 실제 코드를 처음 추가하는 이슈에서 만든다. 빈 패키지와 `.gitkeep`을 미리 만들지 않는다.
+- 최상위는 `domain` / `application(port.in, port.out, service, view)` / `adapter(in.web(docs, dto), in.kafka, in.scheduler, out.persistence …)`다. 기능(프로필·배송지·최근 본 콘텐츠·대시보드)은 클래스 이름으로 구분한다.
+- 기능별 최상위 패키지(`profile/`, `address/` …)와 레이어드(`presentation`, `infrastructure`) 패키지를 만들지 않는다.
+- 하위 패키지는 실제 코드를 처음 추가하는 이슈에서 만든다. 빈 패키지와 `.gitkeep`을 미리 만들지 않는다.
 
 ## 핵심 규칙 요약
 
-- 응답은 `ApiResponses`로 만든 `ResponseEntity<ApiResponse<T>>`, 예외는 `BusinessException` + 모듈별 에러 코드(`PROFILE4040` 형식)를 쓴다.
+- 응답은 `ApiResponses`로 만든 `ResponseEntity<ApiResponse<T>>`, 예외는 `BusinessException` + 기능별 에러 코드(`PROFILE4040` 형식)를 쓴다.
 - 외부 경로는 `/api/v1/profiles/**`, 내부 경로는 `/internal/**`다.
 - 소유자는 `X-Account-Id`(계정 UUID)로, 프로필 종류는 `X-User-Role`로 판단한다.
 - 다른 사람의 리소스는 404로 숨긴다.

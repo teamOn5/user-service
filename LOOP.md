@@ -2,7 +2,7 @@
 
 ## 1. 목적
 
-AI Agent가 `user-service`의 개발 규칙(`AGENTS.md`)과 헥사고날 아키텍처(`domain` ← `application(port)` ← `adapter`)를 지키면서 기능을 분석·구현하고, 빌드·테스트·계약 검증을 반복해 회귀 오류 없는 결과물을 만들도록 한다.
+AI Agent가 `user-service`의 개발 규칙(`AGENTS.md`)과 레이어 우선 헥사고날 아키텍처(`domain` ← `application(port)` ← `adapter`)를 지키면서 기능을 분석·구현하고, 빌드·테스트·계약 검증을 반복해 회귀 오류 없는 결과물을 만들도록 한다.
 
 ---
 
@@ -48,7 +48,7 @@ ApiResponse · ErrorCodeValidator · ArchitectureTest · 소유권·동시성·�
 * `AGENTS.md`, `CLAUDE.md`, `README.md`, `build.gradle`, `application.yaml`
 * `docs/development_plan.md`에서 요청받은 항목(U-xx)의 초안·선행 작업·상태. 이슈가 아직 없으면 그 항목 하나만 발행하고 표에 번호를 기록한다.
 * `docs/profile_api_spec.md`의 해당 API, `src/main/resources/db/cmd_profile.sql`
-* 같은 모듈의 기존 코드와 테스트, `ArchitectureTest`
+* 같은 기능의 기존 코드와 테스트, `ArchitectureTest`
 * 현재 Git 브랜치(`develop` 기준 최신화 여부)
 * 다른 서비스 계약이 걸리면 그 저장소의 최신 `develop` (예: order-service `AddressClient`, live-service `media`)
 
@@ -70,7 +70,7 @@ ApiResponse · ErrorCodeValidator · ArchitectureTest · 소유권·동시성·�
 
 ### STEP 4. IMPLEMENT - 코드 구현
 * Java 17, Spring Boot 4.0.9, JPA + Flyway(MySQL `cmd_profile`), Kafka, `common-module`
-* 모듈별 `ErrorCode`(`^[A-Z]+\d{4}$`)와 `BusinessException`
+* 기능별 `ErrorCode`(`^[A-Z]+\d{4}$`)와 `BusinessException`
 * 민감 정보(비밀번호, 내부 토큰 키, AWS 키, IP) 하드코딩 금지
 * API를 만들면 `http/{이름}.http`와 Swagger 문서 인터페이스를 함께 만든다.
 

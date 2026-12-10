@@ -55,7 +55,7 @@ Gateway는 `/api/v1/profiles/**`를 prefix 제거 없이 그대로 user-profile-
 ## 에러 처리
 
 - 비즈니스 예외는 항상 `BusinessException`을 쓴다.
-- 모듈 전용 에러는 모듈의 `domain/exception`에 enum(`ErrorCode` 구현)으로 둔다. 처음 필요할 때 만든다.
+- 기능 전용 에러는 `domain/exception`에 기능별 enum(`ErrorCode` 구현)으로 둔다. 처음 필요할 때 만든다.
   - 이름과 접두어: `ProfileErrorCode`(`PROFILE`), `AddressErrorCode`(`ADDRESS`), `RecentViewErrorCode`(`RECENTVIEW`)
   - 상수명: 대문자 SNAKE_CASE
   - 코드: 접두어 + HTTP 상태 3자리 + 순번 1자리. 예: `ADDRESS4040`, `ADDRESS4090`

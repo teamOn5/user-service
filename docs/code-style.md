@@ -61,11 +61,11 @@
 
 - JUnit 5 + AssertJ(`assertThat`)를 쓴다.
 - 메서드명은 한글 + 언더스코어로 쓴다. 예: `기본_배송지는_삭제할_수_없다`
-- 테스트 위치는 대상 클래스와 같은 패키지다.
+- 테스트 위치는 대상 클래스와 같은 패키지다 (예: `domain/model/AddressBookTest`).
 - 종류
   - 도메인 단위 테스트: 프레임워크 없이 규칙만 검증 (`ProfileTest`)
   - API 테스트: `@SpringBootTest` + MockMvc, 테스트 설정(`src/test/resources/application.yaml`, H2)으로 외부 인프라 없이 (`ProfileApiTest`)
-  - 구조 테스트: `ArchitectureTest`. 새 모듈을 만들면 패키지 규칙에 모듈을 추가한다.
+  - 구조 테스트: `ArchitectureTest`. 레이어 의존 방향과 "모든 클래스는 레이어 패키지 아래" 규칙을 검사한다. 새 쓰기 서비스를 만들면 `@Transactional` 규칙에 추가한다.
 - H2로 확인할 수 없는 것(`FOR UPDATE` 잠금, 생성 컬럼, MySQL 문법 마이그레이션)은 MySQL 통합 테스트로 확인한다. `support/MySqlIntegrationTest`를 상속하면 Testcontainers MySQL 8.4에 Flyway 마이그레이션을 적용하고 Hibernate `validate`로 뜬다. `./gradlew test`에 Docker가 필요하다.
 
 ### 동시성 테스트

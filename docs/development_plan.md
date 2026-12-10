@@ -19,7 +19,7 @@
 | 서비스 ID | `user-profile-service` (Eureka) |
 | 라우팅 | Gateway 경로 직접 라우팅 `/api/v1/profiles/**`. 마이페이지 API는 모두 이 아래에 둔다 (배송지 `/me/addresses`, 최근 본 콘텐츠 `/me/recent-views`) |
 | 내부 API | `/internal/profiles` (auth-service), `/internal/users/{accountUuid}/addresses/**` (order-service US-1, order 계약 그대로) |
-| 패키지 | 헥사고날 유지. 기능 모듈 `profile`, `dashboard`에 `address`, `recentview` 추가. 모듈 안은 `domain` / `application(port.in, port.out, service, view)` / `adapter(in.web, in.kafka, out.persistence, out.redis, out.storage)` |
+| 패키지 | auth-service와 같은 레이어 우선 헥사고날: `domain` / `application(port.in, port.out, service, view)` / `adapter(in.web(docs, dto), in.kafka, in.scheduler, out.persistence, out.redis, out.storage)`. 기능은 클래스 이름으로 구분 (#45) |
 | 프로필 테이블 | 구매자 `user_profiles`, 판매자 `seller_profiles`로 나누고 같은 마이페이지·같은 API로 보여 준다 |
 | 계정 데이터 | 로그인 아이디·이메일·비밀번호·가입일·탈퇴는 auth-service 소유. user-service에 만들지 않는다 |
 | 구독 피드 · 쿠폰 · 알림 | 각 소유 서비스 API를 프론트가 직접 부른다. user-service는 요약 숫자(#34 읽기 모델)만 만든다 |
@@ -69,6 +69,7 @@
 | U-12 | 4. 홈 | feat : 최근 본 콘텐츠 기록·조회·삭제 API | U-11 | - | 대기 | - |
 | U-13 | 4. 홈 | feat : 요약 카드 LIVE 방송중 쇼핑몰 수 | - | LV-1 | 선행 필요 | - |
 | U-14 | 5. 연동 | feat : 회원 탈퇴 이벤트 수신 시 프로필·배송지·최근 기록 삭제 | U-09·12 | AU-2 | 선행 필요 | - |
+| U-15 | 0. 기반 | refactor : 패키지를 auth-service와 같은 레이어 우선 구조로 재배치 | U-08 | - | 진행 | #45 |
 
 권장 착수 순서: U-01 → U-02·04·05 → 배송지 U-08~10 (order가 기다리는 US-1이라 우선) → U-06·07 → U-11·12 → U-13·14.
 
@@ -124,7 +125,7 @@ order-service의 에이전트 규칙·컨벤션 문서 체계를 user-service에
   INSERT INTO profile_nicknames (nickname, account_uuid, created_at)
   SELECT nickname, account_uuid, created_at FROM user_profiles;
   ```
-- `profile/domain/model/ProfileType` (`BUYER`, `SELLER`), `Profile`에 종류 추가
+- `domain/model/ProfileType` (`BUYER`, `SELLER`), `Profile`에 종류 추가
 - `adapter/out/persistence`: `SellerProfileJpaEntity`, 리포지토리, 종류별로 테이블을 고르는 영속 어댑터, `ProfileNicknameJpaEntity`
 - 닉네임 변경 = 공용 행 삭제 후 등록을 같은 트랜잭션에서 (PK 충돌 → `409 PROFILE4090`)
 - 테스트: 구매자·판매자 같은 닉네임 거절, 동시에 같은 닉네임 선점 시 하나만 성공
@@ -258,7 +259,7 @@ live-service `media`와 같은 방식(업로드 티켓 + S3 presigned PUT + 완�
     KEY idx_user_addresses_account (account_uuid)
   ) ENGINE=InnoDB;
   ```
-- `address` 모듈: `domain/model/AddressBook`(계정의 배송지 묶음: `add`, `update`, `remove`, `changeDefault` — 개수·기본 규칙), `Address`, `AddressKind`, VO(`RecipientPhone`, `ZipCode`), `AddressErrorCode`
+- 배송지: `domain/model/AddressBook`(계정의 배송지 묶음: `add`, `update`, `remove`, `changeDefault` — 개수·기본 규칙), `Address`, `AddressKind`, VO(`RecipientPhone`, `ZipCode`), `AddressErrorCode`
 - `adapter/out/persistence`: 엔티티, 리포지토리, 영속 어댑터
 - 테스트: 도메인 규칙 단위 테스트, `ErrorCodeValidator`
 
@@ -316,7 +317,7 @@ order-service가 주문 생성 때 부르는 배송지 내부 API (명세 3장).
 최근 본 숏폼·상품을 Redis에 계정별로 보관한다 (명세 5장).
 
 #### changes
-- `recentview` 모듈: `port.out/RecentViewStorePort` + `adapter/out/redis` (ZSET + HASH, 30개 초과분 `ZREMRANGEBYRANK`, TTL 30일)
+- 최근 본 콘텐츠: `application/port/out/RecentViewStorePort` + `adapter/out/redis` (ZSET + HASH, 30개 초과분 `ZREMRANGEBYRANK`, TTL 30일)
 - `POST/GET/DELETE /api/v1/profiles/me/recent-views`, `DELETE /api/v1/profiles/me/recent-views/{id}`
 - 테스트: 같은 콘텐츠 재기록 시 순서만 갱신, 30개 초과 정리, 전체 삭제
 

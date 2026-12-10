@@ -28,24 +28,16 @@
 
 ---
 
-## 2. 아키텍처 & 패키지 구조 (헥사고날)
-- 기능을 모듈(최상위 패키지)로 나누고, 모듈 안을 헥사고날(포트·어댑터)로 나눈다. 레이어드(`presentation/infrastructure`)로 바꾸지 않는다.
-- **모듈:**
+## 2. 아키텍처 & 패키지 구조 (레이어 우선 헥사고날)
+- auth-service와 같은 **레이어 우선 헥사고날**이다. 최상위를 `adapter` / `application` / `domain` 레이어로 나누고, 기능(프로필·배송지·최근 본 콘텐츠·대시보드)은 레이어 안에서 클래스 이름으로 구분한다. 기능별 최상위 패키지(`profile/`, `address/` …)와 레이어드(`presentation/infrastructure`)를 만들지 않는다.
+- **구조:**
   ```text
   com.teamon5.livepick
-  ├── profile     # 구매자·판매자 프로필, 닉네임, 휴대폰, 프로필 사진. user_profiles, seller_profiles, profile_nicknames, profile_outbox
-  ├── address     # 배송지 주소록과 주문용 내부 조회. user_addresses
-  ├── recentview  # 최근 본 숏폼·상품 (Redis)
-  └── dashboard   # 마이페이지 요약 읽기 모델 (shop.events, order.events). dash_*
-  ```
-- **모듈 내부 구조:**
-  ```text
-  {모듈}
   ├── domain
-  │   ├── model           # 엔티티·애그리거트, 상태 전이와 불변식
-  │   ├── vo              # 정규식이나 여러 필드가 얽힌 규칙이 있는 값
+  │   ├── model           # 엔티티·애그리거트, 상태 전이와 불변식 (Profile, AddressBook, OrderShipment …)
+  │   ├── vo              # 정규식이나 여러 필드가 얽힌 규칙이 있는 값 (AccountUuid, Nickname, RecipientPhone …)
   │   ├── event           # 도메인 이벤트
-  │   └── exception       # {모듈}ErrorCode
+  │   └── exception       # {기능}ErrorCode (ProfileErrorCode, AddressErrorCode …)
   ├── application
   │   ├── port
   │   │   ├── in          # 유스케이스 인터페이스 ({동사}{대상}UseCase, Command record)
@@ -54,7 +46,9 @@
   │   └── view            # 유스케이스 결과 (adapter.in이 응답 DTO로 바꿈)
   └── adapter
       ├── in
-      │   ├── web         # Controller, docs(Swagger 인터페이스), dto
+      │   ├── web         # Controller (사용자 / Internal… 분리)
+      │   │   ├── docs    # Swagger 문서 인터페이스 ({이름}ControllerDocs), 예시
+      │   │   └── dto     # 요청·응답 record
       │   ├── kafka       # Consumer, Kafka 설정
       │   └── scheduler
       └── out
@@ -62,12 +56,23 @@
           ├── redis
           └── storage     # S3
   ```
+- **기능과 저장소:**
+
+  | 기능 | 대표 클래스 | 테이블·저장소 |
+  |---|---|---|
+  | 프로필 | `Profile`, `ProfileController` | `user_profiles`, `seller_profiles`, `profile_nicknames`, `profile_outbox` |
+  | 배송지 | `AddressBook`, `AddressController` | `user_addresses` |
+  | 최근 본 콘텐츠 | `RecentView…` | Redis |
+  | 대시보드 | `OrderShipment`, `DashboardController` | `dash_*` (shop.events, order.events) |
+
+- 같은 레이어 안에 기능이 섞이므로 클래스 이름 앞에 기능 이름을 붙인다 (`Address…`, `Dash…`, `Profile…`). 같은 이름의 클래스를 만들지 않는다.
 - **레이어 규칙 (`ArchitectureTest`로 검사):**
   - `domain`은 `application`, `adapter`, JPA, Spring Web·Data·Transaction에 의존하지 않는다.
   - `application`은 `adapter`에 의존하지 않는다. 서비스는 `port.out` 인터페이스로만 저장소·외부 시스템을 쓴다.
   - `adapter.in`은 `adapter.out`을 직접 부르지 않는다. 반드시 `port.in` 유스케이스를 거친다.
   - 쓰기 유스케이스 메서드는 `@Transactional`이다. 새 쓰기 서비스를 만들면 `ArchitectureTest`에 규칙을 추가한다.
-  - JPA 연관관계(`@ManyToOne`, `@OneToMany`)를 쓰지 않고 ID로 참조한다. 모듈끼리도 상대 모듈의 `port.in`으로만 데이터를 가져온다.
+  - JPA 연관관계(`@ManyToOne`, `@OneToMany`)를 쓰지 않고 ID로 참조한다. 한 기능의 서비스가 다른 기능의 데이터를 쓸 때는 그 기능의 `port.in` 유스케이스를 거친다.
+  - 모든 클래스는 `adapter` / `application` / `domain` 아래에 둔다 (애플리케이션 클래스 제외).
   - 엔티티·애그리거트는 `@Builder` 없이 정적 팩토리(생성 `open`/`create`, 복원 `restore`)로 만든다.
 - **계층 책임:** Controller에 비즈니스 로직과 `@Transactional`을 두지 않는다. 요청 검증·Command 변환·응답 변환만 한다.
 
@@ -75,7 +80,7 @@
 
 ## 3. 공통 모듈 & API 컨벤션
 - `common-core`, `common-web`, `common-monitoring`, `common-auth`, `common-event`를 쓴다. ([docs/common-module.md](docs/common-module.md))
-- **응답 & 예외:** `ApiResponse<T>` / `ApiResponses`, `BusinessException`. 서비스 안에 `@RestControllerAdvice`를 만들지 않는다. 에러 코드는 모듈별 enum(`ProfileErrorCode`, `AddressErrorCode`, `RecentViewErrorCode`)이고 `ErrorCodeValidator`로 검증한다.
+- **응답 & 예외:** `ApiResponse<T>` / `ApiResponses`, `BusinessException`. 서비스 안에 `@RestControllerAdvice`를 만들지 않는다. 에러 코드는 기능별 enum(`ProfileErrorCode`, `AddressErrorCode`, `RecentViewErrorCode`)이고 `ErrorCodeValidator`로 검증한다.
 - **API 규칙:** `/api/v1/…` 버저닝, RESTful, JSON camelCase, 페이지네이션 `page=0` 시작·기본 크기 20(`PageConstants`).
 - **인증·인가:** Gateway가 JWT를 검증한 뒤 넣는 헤더를 쓴다. 요청마다 auth-service를 부르지 않는다.
   - `X-Account-Id`: 계정 UUID. 모든 마이페이지 데이터의 소유자 키다. 평문 로그인 아이디로 찾지 않는다.

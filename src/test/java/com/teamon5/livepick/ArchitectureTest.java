@@ -1,12 +1,12 @@
 package com.teamon5.livepick;
 
+import com.teamon5.livepick.adapter.out.persistence.ProfileJpaRepository;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
-import com.teamon5.livepick.profile.adapter.out.persistence.ProfileJpaRepository;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Set;
@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.annotation.Transactional;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -26,9 +27,21 @@ class ArchitectureTest {
             .importPackages("com.teamon5.livepick");
 
     @Test
+    void 클래스는_레이어_패키지에만_둔다() {
+        classes()
+                .that().doNotHaveSimpleName("UserServiceApplication")
+                .should().resideInAnyPackage(
+                        "com.teamon5.livepick.adapter..",
+                        "com.teamon5.livepick.application..",
+                        "com.teamon5.livepick.domain.."
+                )
+                .check(importedClasses);
+    }
+
+    @Test
     void domainDoesNotKnowJpaOrWeb() {
         ArchRule rule = noClasses()
-                .that().resideInAnyPackage("..profile.domain..", "..dashboard.domain..", "..address.domain..")
+                .that().resideInAPackage("com.teamon5.livepick.domain..")
                 .should().dependOnClassesThat().resideInAnyPackage(
                         "..application..",
                         "..adapter..",
@@ -43,8 +56,7 @@ class ArchitectureTest {
     @Test
     void applicationDoesNotDependOnAdapters() {
         ArchRule rule = noClasses()
-                .that().resideInAnyPackage(
-                        "..profile.application..", "..dashboard.application..", "..address.application..")
+                .that().resideInAPackage("com.teamon5.livepick.application..")
                 .should().dependOnClassesThat().resideInAnyPackage("..adapter..");
         rule.check(importedClasses);
     }
@@ -52,8 +64,7 @@ class ArchitectureTest {
     @Test
     void controllerDoesNotCallRepository() {
         ArchRule rule = noClasses()
-                .that().resideInAnyPackage(
-                        "..profile.adapter.in..", "..dashboard.adapter.in..", "..address.adapter.in..")
+                .that().resideInAPackage("com.teamon5.livepick.adapter.in..")
                 .should().dependOnClassesThat().resideInAnyPackage("..adapter.out..");
         rule.check(importedClasses);
     }

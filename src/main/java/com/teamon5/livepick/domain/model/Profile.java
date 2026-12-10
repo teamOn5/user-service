@@ -1,0 +1,72 @@
+package com.teamon5.livepick.domain.model;
+
+import com.teamon5.livepick.domain.vo.AccountUuid;
+import com.teamon5.livepick.domain.vo.Contact;
+import com.teamon5.livepick.domain.vo.DisplayName;
+import com.teamon5.livepick.domain.vo.ImageRef;
+import com.teamon5.livepick.domain.vo.Nickname;
+import java.util.Objects;
+
+public final class Profile {
+
+    private final AccountUuid accountUuid;
+    private Nickname nickname;
+    private DisplayName displayName;
+    private ImageRef imageRef;
+    private Contact contact;
+
+    private Profile(
+            AccountUuid accountUuid,
+            Nickname nickname,
+            DisplayName displayName,
+            ImageRef imageRef,
+            Contact contact
+    ) {
+        this.accountUuid = Objects.requireNonNull(accountUuid, "accountUuid");
+        this.nickname = nickname;
+        this.displayName = displayName;
+        this.imageRef = imageRef == null ? ImageRef.of(null) : imageRef;
+        this.contact = contact == null ? Contact.of(null) : contact;
+    }
+
+    public static Profile open(AccountUuid accountUuid) {
+        return new Profile(accountUuid, null, null, ImageRef.of(null), Contact.of(null));
+    }
+
+    public static Profile restore(
+            AccountUuid accountUuid,
+            Nickname nickname,
+            DisplayName displayName,
+            ImageRef imageRef,
+            Contact contact
+    ) {
+        return new Profile(accountUuid, nickname, displayName, imageRef, contact);
+    }
+
+    public void change(Nickname nickname, DisplayName displayName, ImageRef imageRef, Contact contact) {
+        this.nickname = Objects.requireNonNull(nickname, "nickname");
+        this.displayName = Objects.requireNonNull(displayName, "displayName");
+        this.imageRef = imageRef == null ? ImageRef.of(null) : imageRef;
+        this.contact = contact == null ? Contact.of(null) : contact;
+    }
+
+    public AccountUuid accountUuid() {
+        return accountUuid;
+    }
+
+    public Nickname nickname() {
+        return nickname;
+    }
+
+    public DisplayName displayName() {
+        return displayName;
+    }
+
+    public ImageRef imageRef() {
+        return imageRef;
+    }
+
+    public Contact contact() {
+        return contact;
+    }
+}

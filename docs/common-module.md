@@ -57,6 +57,6 @@ Kafka 이벤트의 공통 Envelope와 String(JSON) 직렬화. Spring·spring-kaf
 
 - 대시보드 읽기 모델은 `ShopSubscribed`, `ShopUnsubscribed`, `OrderPaid`, `OrderDeliveryUpdated`, `OrderCanceled`를 받는다. 이벤트 클래스를 서비스 안에 따로 만들지 않는다.
 - 쇼핑몰 이벤트의 `LocalDateTime`은 Asia/Seoul로 해석한다.
-- 주문 배송 상태는 문자열(order-service `DeliveryStatus` 값)로 받는다. 상수 클래스가 common-event에 없어 `dashboard/domain/model/ShipmentStatus`에 둔다.
+- 주문 배송 상태는 문자열(order-service `DeliveryStatus` 값)로 받는다. 상수 클래스가 common-event에 없어 `domain/model/ShipmentStatus`에 둔다.
 - 필드 추가는 하위 호환이다. common-event 버전을 올릴 때는 받는 이벤트의 필드 변경을 확인한다.
 - 필요한 이벤트가 common-event에 없으면 만들지 않고 [development_plan.md 타 팀 요청](development_plan.md#타-팀-요청)에 적는다.
