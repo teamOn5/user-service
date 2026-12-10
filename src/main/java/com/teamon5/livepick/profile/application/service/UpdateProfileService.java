@@ -9,6 +9,7 @@ import com.teamon5.livepick.profile.application.view.ProfileView;
 import com.teamon5.livepick.profile.domain.event.ProfileEvent;
 import com.teamon5.livepick.profile.domain.exception.ProfileErrorCode;
 import com.teamon5.livepick.profile.domain.model.Profile;
+import com.teamon5.livepick.profile.domain.model.ProfileType;
 import com.teamon5.livepick.profile.domain.vo.Contact;
 import com.teamon5.livepick.profile.domain.vo.DisplayName;
 import com.teamon5.livepick.profile.domain.vo.ImageRef;
@@ -38,8 +39,9 @@ public class UpdateProfileService implements UpdateProfileUseCase {
     @Override
     @Transactional
     public ProfileView update(Command command) {
-        Optional<Profile> existing = loadProfilePort.findByAccountUuid(command.accountUuid().value());
-        Profile profile = existing.orElseGet(() -> Profile.open(command.accountUuid()));
+        Optional<Profile> existing = loadProfilePort.findByAccountUuid(
+                command.accountUuid().value(), ProfileType.BUYER);
+        Profile profile = existing.orElseGet(() -> Profile.open(command.accountUuid(), ProfileType.BUYER));
         boolean opened = existing.isEmpty();
         profile.change(
                 Nickname.of(command.nickname()),

@@ -9,6 +9,7 @@ import com.teamon5.livepick.profile.application.view.ProfileView;
 import com.teamon5.livepick.profile.domain.event.ProfileEvent;
 import com.teamon5.livepick.profile.domain.exception.ProfileErrorCode;
 import com.teamon5.livepick.profile.domain.model.Profile;
+import com.teamon5.livepick.profile.domain.model.ProfileType;
 import com.teamon5.livepick.profile.domain.vo.AccountUuid;
 import com.teamon5.livepick.profile.domain.vo.Contact;
 import com.teamon5.livepick.profile.domain.vo.DisplayName;
@@ -39,11 +40,11 @@ public class OpenProfileService implements OpenProfileUseCase {
     @Transactional
     public ProfileView open(Command command) {
         AccountUuid accountUuid = AccountUuid.parse(command.accountUuid());
-        Optional<Profile> existing = loadProfilePort.findByAccountUuid(accountUuid.value());
+        Optional<Profile> existing = loadProfilePort.findByAccountUuid(accountUuid.value(), ProfileType.BUYER);
         if (existing.isPresent()) {
             return ProfileView.from(existing.get());
         }
-        Profile profile = Profile.open(accountUuid);
+        Profile profile = Profile.open(accountUuid, ProfileType.BUYER);
         profile.change(
                 Nickname.of(command.nickname()),
                 DisplayName.of(command.displayName()),

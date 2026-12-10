@@ -13,6 +13,7 @@ import com.teamon5.livepick.profile.application.view.ProfileView;
 import com.teamon5.livepick.profile.domain.event.ProfileEvent;
 import com.teamon5.livepick.profile.domain.exception.ProfileErrorCode;
 import com.teamon5.livepick.profile.domain.model.Profile;
+import com.teamon5.livepick.profile.domain.model.ProfileType;
 import com.teamon5.livepick.profile.domain.vo.AccountUuid;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -70,14 +71,14 @@ class UpdateProfileServiceTest {
         assertEquals("이미 사용 중인 닉네임입니다.", ex.getErrorCode().message());
         assertTrue(ex.getMessage().equals("중복닉"));
         assertEquals(events, outbox.types().size());
-        assertTrue(profiles.findByAccountUuid("550e8400-e29b-41d4-a716-446655440011").isEmpty());
+        assertTrue(profiles.findByAccountUuid("550e8400-e29b-41d4-a716-446655440011", ProfileType.BUYER).isEmpty());
     }
 
     private static final class MemoryProfiles implements LoadProfilePort, SaveProfilePort {
         private final Map<String, Profile> rows = new HashMap<>();
 
         @Override
-        public Optional<Profile> findByAccountUuid(String accountUuid) {
+        public Optional<Profile> findByAccountUuid(String accountUuid, ProfileType type) {
             Profile found = rows.get(accountUuid);
             return found == null ? Optional.empty() : Optional.of(copy(found));
         }
@@ -98,6 +99,7 @@ class UpdateProfileServiceTest {
         private static Profile copy(Profile profile) {
             return Profile.restore(
                     profile.accountUuid(),
+                    profile.type(),
                     profile.nickname(),
                     profile.displayName(),
                     profile.imageRef(),

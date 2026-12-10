@@ -6,6 +6,4 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ProfileJpaRepository extends JpaRepository<ProfileJpaEntity, Long> {
 
     Optional<ProfileJpaEntity> findByAccountUuid(String accountUuid);
-
-    boolean existsByNicknameAndAccountUuidNot(String nickname, String accountUuid);
 }

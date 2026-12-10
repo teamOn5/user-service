@@ -5,6 +5,7 @@ import com.teamon5.livepick.profile.application.port.out.LoadProfilePort;
 import com.teamon5.livepick.profile.application.port.out.SaveProfilePort;
 import com.teamon5.livepick.profile.domain.exception.ProfileErrorCode;
 import com.teamon5.livepick.profile.domain.model.Profile;
+import com.teamon5.livepick.profile.domain.model.ProfileType;
 import com.teamon5.livepick.profile.domain.vo.AccountUuid;
 import com.teamon5.livepick.profile.domain.vo.Contact;
 import com.teamon5.livepick.profile.domain.vo.DisplayName;
@@ -18,17 +19,23 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProfilePersistenceAdapter implements LoadProfilePort, SaveProfilePort {
 
-    private final ProfileJpaRepository profiles;
+    private final ProfileJpaRepository buyers;
+    private final SellerProfileJpaRepository sellers;
     private final ProfileNicknameJpaRepository nicknames;
 
-    public ProfilePersistenceAdapter(ProfileJpaRepository profiles, ProfileNicknameJpaRepository nicknames) {
-        this.profiles = profiles;
+    public ProfilePersistenceAdapter(
+            ProfileJpaRepository buyers,
+            SellerProfileJpaRepository sellers,
+            ProfileNicknameJpaRepository nicknames
+    ) {
+        this.buyers = buyers;
+        this.sellers = sellers;
         this.nicknames = nicknames;
     }
 
     @Override
-    public Optional<Profile> findByAccountUuid(String accountUuid) {
-        return profiles.findByAccountUuid(accountUuid).map(this::toDomain);
+    public Optional<Profile> findByAccountUuid(String accountUuid, ProfileType type) {
+        return find(accountUuid, type).map(entity -> toDomain(entity, type));
     }
 
     @Override
@@ -39,9 +46,10 @@ public class ProfilePersistenceAdapter implements LoadProfilePort, SaveProfilePo
     @Override
     public void save(Profile profile) {
         Instant now = Instant.now();
-        registerNickname(profile.nickname().value(), profile.accountUuid().value(), now);
-        ProfileJpaEntity entity = profiles.findByAccountUuid(profile.accountUuid().value())
-                .orElseGet(() -> ProfileJpaEntity.create(profile.accountUuid().value(), now));
+        String accountUuid = profile.accountUuid().value();
+        registerNickname(profile.nickname().value(), accountUuid, now);
+        ProfileColumns entity = find(accountUuid, profile.type())
+                .orElseGet(() -> create(accountUuid, profile.type(), now));
         entity.apply(
                 profile.nickname().value(),
                 profile.displayName().value(),
@@ -50,13 +58,26 @@ public class ProfilePersistenceAdapter implements LoadProfilePort, SaveProfilePo
                 now
         );
         try {
-            profiles.saveAndFlush(entity);
-        } catch (DataIntegrityViolationException ex) {
-            if (profiles.existsByNicknameAndAccountUuidNot(profile.nickname().value(), profile.accountUuid().value())) {
-                throw new BusinessException(ProfileErrorCode.DUPLICATE_NICKNAME, "nickname unique");
+            if (entity instanceof SellerProfileJpaEntity seller) {
+                sellers.saveAndFlush(seller);
+            } else {
+                buyers.saveAndFlush((ProfileJpaEntity) entity);
             }
+        } catch (DataIntegrityViolationException ex) {
             throw new BusinessException(ProfileErrorCode.PROFILE_SAVE_CONFLICT, "profile unique");
         }
+    }
+
+    private Optional<ProfileColumns> find(String accountUuid, ProfileType type) {
+        return type == ProfileType.SELLER
+                ? sellers.findByAccountUuid(accountUuid).map(ProfileColumns.class::cast)
+                : buyers.findByAccountUuid(accountUuid).map(ProfileColumns.class::cast);
+    }
+
+    private static ProfileColumns create(String accountUuid, ProfileType type, Instant now) {
+        return type == ProfileType.SELLER
+                ? SellerProfileJpaEntity.create(accountUuid, now)
+                : ProfileJpaEntity.create(accountUuid, now);
     }
 
     // 이전 닉네임을 지우고 새 닉네임을 등록한다. 같은 닉네임을 동시에 등록하면 PK 가 하나만 받아 준다.
@@ -76,9 +97,10 @@ public class ProfilePersistenceAdapter implements LoadProfilePort, SaveProfilePo
         }
     }
 
-    private Profile toDomain(ProfileJpaEntity entity) {
+    private static Profile toDomain(ProfileColumns entity, ProfileType type) {
         return Profile.restore(
                 AccountUuid.parse(entity.getAccountUuid()),
+                type,
                 Nickname.of(entity.getNickname()),
                 DisplayName.of(entity.getDisplayName()),
                 ImageRef.of(entity.getImageRef()),
