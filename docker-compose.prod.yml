@@ -14,6 +14,8 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}
       EUREKA_INSTANCE_IP_ADDRESS: ${BACKEND_EC2_PRIVATE_IP}
       EUREKA_INSTANCE_NON_SECURE_PORT: 8085
+      # X-Internal-Token 검증 키 (조직 시크릿). 모드는 application.yaml 기본값 LOG
+      INTERNAL_TOKEN_SECRET: ${INTERNAL_TOKEN_SECRET:-}
     deploy:
       resources:
         limits:
