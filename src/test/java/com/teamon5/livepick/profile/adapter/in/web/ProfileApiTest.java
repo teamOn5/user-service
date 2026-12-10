@@ -13,10 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.teamon5.livepick.profile.adapter.out.persistence.ProfileJpaEntity;
 import com.teamon5.livepick.profile.adapter.out.persistence.ProfileOutboxJpaEntity;
 import com.teamon5.livepick.profile.adapter.out.persistence.ProfileOutboxJpaRepository;
-import com.teamon5.livepick.profile.application.port.in.CopyGradeLabelUseCase;
 import com.teamon5.livepick.profile.domain.event.ProfileEvent;
 import com.teamon5.livepick.profile.domain.exception.ProfileErrorCode;
-import com.teamon5.livepick.profile.domain.vo.AccountUuid;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,9 +31,6 @@ class ProfileApiTest {
 
     @Autowired
     private WebApplicationContext context;
-
-    @Autowired
-    private CopyGradeLabelUseCase copyGradeLabelUseCase;
 
     @Autowired
     private ProfileOutboxJpaRepository outbox;
@@ -112,11 +107,10 @@ class ProfileApiTest {
                 .andExpect(jsonPath("$.data.accountUuid").value(accountUuid))
                 .andExpect(jsonPath("$.data.nickname").value(nickname))
                 .andExpect(jsonPath("$.data.contact").value("010-1"))
-                .andExpect(jsonPath("$.data.gradeLabel").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.data.gradeLabel").doesNotExist())
                 .andExpect(jsonPath("$.data.password").doesNotExist())
                 .andExpect(jsonPath("$.data.loginId").doesNotExist());
 
-        copyGradeLabelUseCase.copy(AccountUuid.parse(accountUuid), "GOLD");
         String renamed = nickname();
         mockMvc.perform(patch("/api/v1/profiles/me?loginId=plain-user")
                         .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
@@ -126,16 +120,16 @@ class ProfileApiTest {
                                 """.formatted(renamed)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.nickname").value(renamed))
-                .andExpect(jsonPath("$.data.gradeLabel").value("GOLD"))
+                .andExpect(jsonPath("$.data.gradeLabel").doesNotExist())
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         org.hamcrest.Matchers.containsString("secret"))));
 
         ListEvents events = eventsOf(accountUuid);
         assertEquals(
-                java.util.List.of(ProfileEvent.OPENED, ProfileEvent.GRADE_LABEL_COPIED, ProfileEvent.UPDATED),
+                java.util.List.of(ProfileEvent.OPENED, ProfileEvent.UPDATED),
                 events.types()
         );
-        assertTrue(events.payloads().stream().noneMatch(payload -> payload.contains("password") || payload.contains("secret")));
+        assertTrue(events.payloads().stream().noneMatch(payload -> payload.contains("password") || payload.contains("secret") || payload.contains("gradeLabel")));
         assertTrue(events.unpublished());
     }
 
@@ -189,7 +183,7 @@ class ProfileApiTest {
                 .toList();
         assertFalse(columns.contains("passwordHash"));
         assertFalse(columns.contains("loginId"));
-        assertTrue(columns.contains("gradeLabel"));
+        assertFalse(columns.contains("gradeLabel"));
         assertTrue(columns.contains("contact"));
         assertTrue(columns.contains("accountUuid"));
     }

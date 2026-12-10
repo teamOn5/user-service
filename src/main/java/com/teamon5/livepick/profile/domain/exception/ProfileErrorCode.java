@@ -11,7 +11,6 @@ public enum ProfileErrorCode implements ErrorCode {
     INVALID_DISPLAY_NAME(HttpStatus.BAD_REQUEST, "PROFILE4004", "표시 이름은 1자 이상 50자 이하여야 합니다."),
     INVALID_IMAGE(HttpStatus.BAD_REQUEST, "PROFILE4005", "이미지 참조 형식이 올바르지 않습니다."),
     INVALID_CONTACT(HttpStatus.BAD_REQUEST, "PROFILE4006", "연락처 형식이 올바르지 않습니다."),
-    INVALID_GRADE_LABEL(HttpStatus.BAD_REQUEST, "PROFILE4007", "등급 표시 형식이 올바르지 않습니다."),
     PROFILE_NOT_FOUND(HttpStatus.NOT_FOUND, "PROFILE4040", "프로필을 찾을 수 없습니다."),
     DUPLICATE_NICKNAME(HttpStatus.CONFLICT, "PROFILE4090", "이미 사용 중인 닉네임입니다."),
     PROFILE_SAVE_CONFLICT(HttpStatus.CONFLICT, "PROFILE4091", "프로필을 저장할 수 없습니다.");

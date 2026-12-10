@@ -7,7 +7,6 @@ public record ProfileView(
         String nickname,
         String displayName,
         String imageRef,
-        String gradeLabel,
         String contact
 ) {
 
@@ -17,7 +16,6 @@ public record ProfileView(
                 profile.nickname() == null ? null : profile.nickname().value(),
                 profile.displayName() == null ? null : profile.displayName().value(),
                 profile.imageRef().value(),
-                profile.gradeLabel().value(),
                 profile.contact().value()
         );
     }
