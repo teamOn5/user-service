@@ -11,6 +11,7 @@ if (commonModuleDir.isDirectory()) {
             substitute(module('com.teamon5:common-core')).using(project(':common-core'))
             substitute(module('com.teamon5:common-web')).using(project(':common-web'))
             substitute(module('com.teamon5:common-monitoring')).using(project(':common-monitoring'))
+            substitute(module('com.teamon5:common-auth')).using(project(':common-auth'))
         }
     }
 }
