@@ -75,6 +75,11 @@ class ArchitectureTest {
                 .and().haveName("open")
                 .should().beAnnotatedWith(Transactional.class)
                 .check(importedClasses);
+        methods()
+                .that().areDeclaredInClassesThat().haveSimpleName("AddAddressService")
+                .and().haveName("add")
+                .should().beAnnotatedWith(Transactional.class)
+                .check(importedClasses);
     }
 
     @Test
