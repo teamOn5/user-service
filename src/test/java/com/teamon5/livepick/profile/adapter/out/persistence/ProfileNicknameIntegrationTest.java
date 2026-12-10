@@ -10,6 +10,7 @@ import com.teamon5.livepick.profile.application.service.OpenProfileService;
 import com.teamon5.livepick.profile.application.service.UpdateProfileService;
 import com.teamon5.livepick.profile.application.view.ProfileView;
 import com.teamon5.livepick.profile.domain.exception.ProfileErrorCode;
+import com.teamon5.livepick.profile.domain.model.ProfileType;
 import com.teamon5.livepick.profile.domain.vo.AccountUuid;
 import com.teamon5.livepick.support.ConcurrentRunner;
 import com.teamon5.livepick.support.MySqlIntegrationTest;
@@ -63,7 +64,8 @@ class ProfileNicknameIntegrationTest extends MySqlIntegrationTest {
         AccountUuid first = AccountUuid.parse(UUID.randomUUID().toString());
         openProfileService.open(new OpenProfileUseCase.Command(first.value(), before, "회원", null));
 
-        updateProfileService.update(new UpdateProfileUseCase.Command(first, after, "회원", null, null));
+        updateProfileService.update(
+                new UpdateProfileUseCase.Command(first, ProfileType.BUYER, after, "회원", null, null));
         ProfileView second = openProfileService.open(
                 new OpenProfileUseCase.Command(UUID.randomUUID().toString(), before, "회원", null));
 
@@ -81,7 +83,7 @@ class ProfileNicknameIntegrationTest extends MySqlIntegrationTest {
         openProfileService.open(new OpenProfileUseCase.Command(account.value(), nickname, "회원", null));
 
         ProfileView view = updateProfileService.update(
-                new UpdateProfileUseCase.Command(account, nickname, "새 이름", null, null));
+                new UpdateProfileUseCase.Command(account, ProfileType.BUYER, nickname, "새 이름", null, null));
 
         assertThat(view.displayName()).isEqualTo("새 이름");
         assertThat(nicknames.findByAccountUuid(account.value())).get()
@@ -97,7 +99,7 @@ class ProfileNicknameIntegrationTest extends MySqlIntegrationTest {
         openProfileService.open(new OpenProfileUseCase.Command(account.value(), mine, "회원", null));
 
         assertThatThrownBy(() -> updateProfileService.update(
-                new UpdateProfileUseCase.Command(account, taken, "회원", null, null)))
+                new UpdateProfileUseCase.Command(account, ProfileType.BUYER, taken, "회원", null, null)))
                 .isInstanceOfSatisfying(BusinessException.class,
                         ex -> assertThat(ex.getErrorCode()).isEqualTo(ProfileErrorCode.DUPLICATE_NICKNAME));
         assertThat(nicknames.findByAccountUuid(account.value())).get()

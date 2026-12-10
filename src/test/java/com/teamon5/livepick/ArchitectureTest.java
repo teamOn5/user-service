@@ -121,7 +121,7 @@ class ArchitectureTest {
             Set<String> names = Arrays.stream(repository.getDeclaredMethods())
                     .map(Method::getName)
                     .collect(Collectors.toSet());
-            assertEquals(Set.of("findByAccountUuid"), names, repository.getSimpleName());
+            assertEquals(Set.of("findByAccountUuid", "findLockedByAccountUuid"), names, repository.getSimpleName());
         }
     }
 }

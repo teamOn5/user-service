@@ -44,18 +44,20 @@ public class OpenProfileService implements OpenProfileUseCase {
         if (existing.isPresent()) {
             return ProfileView.from(existing.get());
         }
+        Instant now = Instant.now();
         Profile profile = Profile.open(accountUuid, ProfileType.BUYER);
         profile.change(
                 Nickname.of(command.nickname()),
                 DisplayName.of(command.displayName()),
                 null,
-                Contact.of(command.contact())
+                Contact.of(command.contact()),
+                now
         );
         if (loadProfilePort.nicknameTakenByOther(profile.nickname().value(), accountUuid.value())) {
             throw new BusinessException(ProfileErrorCode.DUPLICATE_NICKNAME, profile.nickname().value());
         }
         saveProfilePort.save(profile);
-        profileOutboxPort.append(ProfileEvent.opened(profile, Instant.now()));
+        profileOutboxPort.append(ProfileEvent.opened(profile, now));
         return ProfileView.from(profile);
     }
 }
