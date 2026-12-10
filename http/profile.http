@@ -40,3 +40,13 @@ X-User-Role: MEMBER
 Content-Type: application/json
 
 { "nickname": "a" }
+
+### 닉네임 사용 가능 확인 (200, 쓸 수 있으면 available=true)
+GET {{host}}/api/v1/profiles/nicknames/availability?nickname=구매자01
+X-Account-Id: {{accountId}}
+X-User-Role: MEMBER
+
+### 닉네임 사용 가능 확인 - 형식 오류 (400 PROFILE4003)
+GET {{host}}/api/v1/profiles/nicknames/availability?nickname=a
+X-Account-Id: {{accountId}}
+X-User-Role: MEMBER
