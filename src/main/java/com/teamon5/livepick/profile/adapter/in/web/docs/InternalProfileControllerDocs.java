@@ -15,7 +15,7 @@ public interface InternalProfileControllerDocs {
 
     @Operation(summary = "가입 계정 프로필 개설",
             description = "auth-service가 회원가입 때 호출한다. 이미 프로필이 있는 계정이면 새로 만들지 않고"
-                    + " 있는 프로필을 그대로 돌려준다. 호출 서비스는 X-Internal-Token 서명 헤더를 붙이고,"
+                    + " 있는 프로필을 그대로 돌려준다. 연락처는 선택이다(소셜 가입은 없이 연다). 호출 서비스는 X-Internal-Token 서명 헤더를 붙이고,"
                     + " 검증 모드(COMMON_AUTH_INTERNAL_TOKEN_MODE)가 ENFORCE면 없을 때 거절된다.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
@@ -29,7 +29,7 @@ public interface InternalProfileControllerDocs {
     ResponseEntity<ApiResponse<ProfileResponse>> open(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(examples = {
                     @ExampleObject(name = "프로필 개설 (200)", value = ProfileApiExamples.OPEN),
-                    @ExampleObject(name = "연락처 없음 (400)",
+                    @ExampleObject(name = "연락처 없이 개설 (200)",
                             value = ProfileApiExamples.OPEN_NO_CONTACT)}))
             OpenProfileRequest request);
 }

@@ -43,9 +43,6 @@ public class OpenProfileService implements OpenProfileUseCase {
         if (existing.isPresent()) {
             return ProfileView.from(existing.get());
         }
-        if (command.contact() == null || command.contact().isBlank()) {
-            throw new BusinessException(ProfileErrorCode.INVALID_CONTACT, "contact required");
-        }
         Profile profile = Profile.open(accountUuid);
         profile.change(
                 Nickname.of(command.nickname()),
