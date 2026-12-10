@@ -28,7 +28,7 @@ class ArchitectureTest {
     @Test
     void domainDoesNotKnowJpaOrWeb() {
         ArchRule rule = noClasses()
-                .that().resideInAnyPackage("..profile.domain..", "..dashboard.domain..")
+                .that().resideInAnyPackage("..profile.domain..", "..dashboard.domain..", "..address.domain..")
                 .should().dependOnClassesThat().resideInAnyPackage(
                         "..application..",
                         "..adapter..",
@@ -43,7 +43,8 @@ class ArchitectureTest {
     @Test
     void applicationDoesNotDependOnAdapters() {
         ArchRule rule = noClasses()
-                .that().resideInAnyPackage("..profile.application..", "..dashboard.application..")
+                .that().resideInAnyPackage(
+                        "..profile.application..", "..dashboard.application..", "..address.application..")
                 .should().dependOnClassesThat().resideInAnyPackage("..adapter..");
         rule.check(importedClasses);
     }
@@ -51,7 +52,8 @@ class ArchitectureTest {
     @Test
     void controllerDoesNotCallRepository() {
         ArchRule rule = noClasses()
-                .that().resideInAnyPackage("..profile.adapter.in..", "..dashboard.adapter.in..")
+                .that().resideInAnyPackage(
+                        "..profile.adapter.in..", "..dashboard.adapter.in..", "..address.adapter.in..")
                 .should().dependOnClassesThat().resideInAnyPackage("..adapter.out..");
         rule.check(importedClasses);
     }

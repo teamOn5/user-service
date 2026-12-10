@@ -56,13 +56,13 @@
 | 키 | 단계 | 제목 | 내부 선행 | 타 팀 선행 | 상태 | 이슈 |
 |---|---|---|---|---|---|---|
 | U-01 | 0. 기반 | docs : order-service 기준 에이전트 규칙·컨벤션 문서와 마이페이지 API 명세 추가 | - | - | 진행 | #38 |
-| U-02 | 1. 프로필 분리 | feat : 판매자 프로필 테이블(V4)과 닉네임 공용 등록 | U-01 | - | 대기 | - |
+| U-02 | 1. 프로필 분리 | feat : 판매자 프로필 테이블(V5)과 닉네임 공용 등록 | U-01 | - | 대기 | - |
 | U-03 | 1. 프로필 분리 | feat : 프로필 개설 내부 API에 계정 역할 추가 | U-02 | AU-6 | 선행 필요 | - |
 | U-04 | 1. 프로필 분리 | feat : 내 프로필 조회·수정 역할 분기와 응답 확장 (부분 수정) | U-02 | - | 대기 | - |
 | U-05 | 2. 개인정보 수정 | feat : 닉네임 사용 가능 확인 API | U-02 | - | 대기 | - |
 | U-06 | 2. 개인정보 수정 | feat : 휴대폰 번호 변경 API | U-04 | - | 대기 | - |
 | U-07 | 2. 개인정보 수정 | feat : 프로필 사진 업로드 URL·완료·기본 이미지 API | U-04 | INFRA-1 | 선행 필요 | - |
-| U-08 | 3. 배송지 | feat : 배송지 테이블(V5)과 도메인 모델 | U-01 | - | 대기 | - |
+| U-08 | 3. 배송지 | feat : 배송지 테이블(V4)과 도메인 모델 | U-01 | - | 진행 | #40 |
 | U-09 | 3. 배송지 | feat : 배송지 목록·추가·수정·삭제·기본 변경 API | U-08 | - | 대기 | - |
 | U-10 | 3. 배송지 | feat : 주문용 배송지 내부 API (US-1) | U-08 | - | 대기 | - |
 | U-11 | 4. 홈 | chore : Redis 연결과 로컬·배포 설정 | - | INFRA-2 | 선행 필요 | - |
@@ -91,13 +91,13 @@ order-service의 에이전트 규칙·컨벤션 문서 체계를 user-service에
 - 코드 포맷: 현재 코드는 공백 4칸이다. order의 Google Java Style(2칸)로 바꾸지 않고 기존 스타일을 문서화한다.
 - 코드 변경 없음.
 
-### U-02 · feat : 판매자 프로필 테이블(V4)과 닉네임 공용 등록
+### U-02 · feat : 판매자 프로필 테이블(V5)과 닉네임 공용 등록
 
 #### summary
 판매자 프로필 테이블을 만들고, 닉네임을 구매자·판매자 합쳐 유일하게 관리한다.
 
 #### changes
-- `V4__create_seller_profile.sql`, `cmd_profile.sql`
+- `V5__create_seller_profile.sql`, `cmd_profile.sql`
   ```sql
   CREATE TABLE seller_profiles (
     id BIGINT NOT NULL AUTO_INCREMENT,
@@ -228,13 +228,13 @@ live-service `media`와 같은 방식(업로드 티켓 + S3 presigned PUT + 완�
 - 버킷·자격 증명은 환경변수·GitHub Secrets로만 넣는다. 의존성 추가와 배포 설정 변경은 승인 후 진행한다.
 - 변경 파일이 20개를 넘으면 [1/2] 티켓 도메인·영속·스토리지 포트 [2/2] API·S3 어댑터로 나눈다.
 
-### U-08 · feat : 배송지 테이블(V5)과 도메인 모델
+### U-08 · feat : 배송지 테이블(V4)과 도메인 모델
 
 #### summary
 배송지 테이블과 도메인 규칙(최대 3개, 기본 1개, 기본 삭제 불가)을 만든다.
 
 #### changes
-- `V5__create_user_address.sql`, `cmd_profile.sql`
+- `V4__create_user_address.sql`, `cmd_profile.sql`
   ```sql
   CREATE TABLE user_addresses (
     id BIGINT NOT NULL AUTO_INCREMENT,
@@ -264,7 +264,8 @@ live-service `media`와 같은 방식(업로드 티켓 + S3 presigned PUT + 완�
 
 #### background
 - D-4·8·9 적용. DB 스키마 변경이라 승인 후 진행한다.
-- 테스트 H2는 생성 컬럼 문법이 다를 수 있다. 통합 테스트는 MySQL(Testcontainers) 도입 여부를 이 이슈에서 함께 정한다.
+- U-02보다 먼저 진행해 V4를 쓴다 (U-02는 V5, U-07은 V6).
+- MySQL 통합 테스트는 Testcontainers로 도입한다 (2026-12-11 결정).
 
 ### U-09 · feat : 배송지 목록·추가·수정·삭제·기본 변경 API
 
