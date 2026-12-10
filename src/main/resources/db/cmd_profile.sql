@@ -1,6 +1,6 @@
 -- 유저 프로필 데이터베이스(cmd_profile).
--- 닉네임, 표시 이름, 이미지, 등급 표시, 연락처만 둔다.
--- 등급 배정 정본은 계정 데이터베이스에 있으므로 이 스키마에 배정 테이블을 만들지 않는다.
+-- 닉네임, 표시 이름, 이미지, 연락처만 둔다.
+-- 역할·등급 정본은 계정 데이터베이스에 있으므로 이 스키마에 두지 않는다.
 -- 비밀 해시, 리프레시 토큰, OTP, 세션 컬럼은 두지 않는다.
 -- 계정 uuid는 식별 컬럼만 두고 물리 외래키는 걸지 않는다.
 
@@ -10,7 +10,6 @@ CREATE TABLE user_profiles (
   nickname VARCHAR(20) NOT NULL,
   display_name VARCHAR(50) NOT NULL,
   image_ref VARCHAR(255) NULL,
-  grade_label VARCHAR(50) NULL,
   contact VARCHAR(100) NULL,
   created_at DATETIME(6) NOT NULL,
   updated_at DATETIME(6) NOT NULL,

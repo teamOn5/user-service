@@ -33,26 +33,23 @@ class UpdateProfileServiceTest {
         ProfileView view = service.update(new Command(accountUuid, "닉네임", "표시", null, "010"));
 
         assertEquals("닉네임", view.nickname());
-        assertEquals(null, view.gradeLabel());
         assertEquals(List.of(ProfileEvent.OPENED), outbox.types());
     }
 
     @Test
-    void 등급_표시_복사는_수정으로_덮이지_않는다() {
+    void 두번째_수정은_수정_이벤트를_남긴다() {
         MemoryProfiles profiles = new MemoryProfiles();
         MemoryOutbox outbox = new MemoryOutbox();
         UpdateProfileService update = new UpdateProfileService(profiles, profiles, outbox);
-        CopyGradeLabelService copy = new CopyGradeLabelService(profiles, profiles, outbox);
         AccountUuid accountUuid = AccountUuid.parse("550e8400-e29b-41d4-a716-446655440001");
         update.update(new Command(accountUuid, "닉네임", "표시", null, null));
 
-        copy.copy(accountUuid, "GOLD");
         ProfileView view = update.update(new Command(accountUuid, "새닉네임", "새 표시", "media/2", "010-1"));
 
-        assertEquals("GOLD", view.gradeLabel());
         assertEquals("새닉네임", view.nickname());
+        assertEquals("media/2", view.imageRef());
         assertEquals(
-                List.of(ProfileEvent.OPENED, ProfileEvent.GRADE_LABEL_COPIED, ProfileEvent.UPDATED),
+                List.of(ProfileEvent.OPENED, ProfileEvent.UPDATED),
                 outbox.types()
         );
     }
@@ -104,7 +101,6 @@ class UpdateProfileServiceTest {
                     profile.nickname(),
                     profile.displayName(),
                     profile.imageRef(),
-                    profile.gradeLabel(),
                     profile.contact()
             );
         }

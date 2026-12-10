@@ -64,11 +64,6 @@ class ArchitectureTest {
                 .should().beAnnotatedWith(Transactional.class)
                 .check(importedClasses);
         methods()
-                .that().areDeclaredInClassesThat().haveSimpleName("CopyGradeLabelService")
-                .and().haveName("copy")
-                .should().beAnnotatedWith(Transactional.class)
-                .check(importedClasses);
-        methods()
                 .that().areDeclaredInClassesThat().haveSimpleName("OpenProfileService")
                 .and().haveName("open")
                 .should().beAnnotatedWith(Transactional.class)
@@ -81,11 +76,12 @@ class ArchitectureTest {
             String simpleName = javaClass.getSimpleName().toLowerCase();
             assertTrue(!simpleName.contains("jwt") && !simpleName.contains("otp")
                     && !simpleName.contains("password") && !simpleName.contains("refreshtoken")
-                    && !simpleName.contains("gradeassignment"), javaClass.getName());
+                    && !simpleName.contains("gradeassignment")
+                    && !simpleName.contains("gradelabel"), javaClass.getName());
             for (JavaField field : javaClass.getFields()) {
                 String fieldName = field.getName().toLowerCase();
                 assertTrue(!fieldName.contains("password") && !fieldName.contains("refreshtoken")
-                        && !fieldName.contains("otp"), javaClass.getName() + "." + field.getName());
+                        && !fieldName.contains("otp") && !fieldName.contains("gradelabel"), javaClass.getName() + "." + field.getName());
             }
         }
     }

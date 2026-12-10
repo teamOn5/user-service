@@ -9,7 +9,6 @@ import com.teamon5.livepick.profile.domain.exception.ProfileErrorCode;
 import com.teamon5.livepick.profile.domain.vo.AccountUuid;
 import com.teamon5.livepick.profile.domain.vo.Contact;
 import com.teamon5.livepick.profile.domain.vo.DisplayName;
-import com.teamon5.livepick.profile.domain.vo.GradeLabel;
 import com.teamon5.livepick.profile.domain.vo.ImageRef;
 import com.teamon5.livepick.profile.domain.vo.Nickname;
 import org.junit.jupiter.api.Test;
@@ -19,9 +18,8 @@ class ProfileTest {
     private static final String ACCOUNT_ID = "550e8400-e29b-41d4-a716-446655440000";
 
     @Test
-    void 프로필_수정은_등급_표시를_바꾸지_않는다() {
+    void 프로필_수정은_입력값을_반영한다() {
         Profile profile = Profile.open(AccountUuid.parse(ACCOUNT_ID));
-        profile.copyGradeLabel(GradeLabel.of("GOLD"));
 
         profile.change(
                 Nickname.of("닉네임"),
@@ -30,7 +28,8 @@ class ProfileTest {
                 Contact.of("010-1234-5678")
         );
 
-        assertEquals("GOLD", profile.gradeLabel().value());
+        assertEquals("표시 이름", profile.displayName().value());
+        assertEquals("media/1", profile.imageRef().value());
         assertEquals("닉네임", profile.nickname().value());
         assertEquals("010-1234-5678", profile.contact().value());
     }

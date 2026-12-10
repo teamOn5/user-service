@@ -11,11 +11,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 
-@Tag(name = "프로필", description = "내 프로필(닉네임, 표시 이름, 이미지, 등급 표시, 연락처) 조회·수정 API")
+@Tag(name = "프로필", description = "내 프로필(닉네임, 표시 이름, 이미지, 연락처) 조회·수정 API")
 public interface ProfileControllerDocs {
 
     @Operation(summary = "내 프로필 조회",
-            description = "X-Account-Id 계정의 프로필을 조회한다. gradeLabel은 등급 표시용 복사본이다.")
+            description = "X-Account-Id 계정의 프로필을 조회한다.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
                     description = "조회 성공"),
@@ -34,7 +34,7 @@ public interface ProfileControllerDocs {
     @Operation(summary = "내 프로필 수정",
             description = "nickname, displayName, imageRef, contact를 본문 값으로 통째로 바꾼다."
                     + " 본문에 없는 imageRef·contact는 비워진다(부분 수정이 아님)."
-                    + " 프로필이 없으면 새로 만든다. gradeLabel은 본문에 넣어도 바뀌지 않는다.")
+                    + " 프로필이 없으면 새로 만든다.")
     @ApiResponses({
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
                     description = "수정 성공"),

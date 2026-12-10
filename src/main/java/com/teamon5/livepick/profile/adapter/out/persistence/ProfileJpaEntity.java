@@ -35,9 +35,6 @@ public class ProfileJpaEntity {
     @Column(name = "image_ref", length = 255)
     private String imageRef;
 
-    @Column(name = "grade_label", length = 50)
-    private String gradeLabel;
-
     @Column(name = "contact", length = 100)
     private String contact;
 
@@ -62,14 +59,12 @@ public class ProfileJpaEntity {
             String nickname,
             String displayName,
             String imageRef,
-            String gradeLabel,
             String contact,
             Instant updatedAt
     ) {
         this.nickname = nickname;
         this.displayName = displayName;
         this.imageRef = imageRef;
-        this.gradeLabel = gradeLabel;
         this.contact = contact;
         this.updatedAt = updatedAt;
     }
@@ -88,10 +83,6 @@ public class ProfileJpaEntity {
 
     public String getImageRef() {
         return imageRef;
-    }
-
-    public String getGradeLabel() {
-        return gradeLabel;
     }
 
     public String getContact() {
