@@ -34,18 +34,36 @@ final class ProfileApiExamples {
     static final String OPEN = """
             {
               "accountUuid": "11111111-1111-4111-8111-111111111111",
+              "accountRole": "MEMBER",
               "nickname": "구매자01",
               "displayName": "홍길동",
               "contact": "010-1234-5678"
             }
             """;
 
-    static final String OPEN_NO_CONTACT = """
+    static final String OPEN_SELLER = """
+            {
+              "accountUuid": "22222222-2222-4222-8222-222222222222",
+              "accountRole": "SELLER",
+              "nickname": "판매자01",
+              "displayName": "라이브픽 상점"
+            }
+            """;
+
+    static final String OPEN_NO_ROLE = """
             {
               "accountUuid": "11111111-1111-4111-8111-111111111111",
               "nickname": "구매자01",
-              "displayName": "홍길동",
-              "contact": ""
+              "displayName": "홍길동"
+            }
+            """;
+
+    static final String OPEN_MANAGER = """
+            {
+              "accountUuid": "33333333-3333-4333-8333-333333333333",
+              "accountRole": "MANAGER",
+              "nickname": "관리자01",
+              "displayName": "관리자"
             }
             """;
 

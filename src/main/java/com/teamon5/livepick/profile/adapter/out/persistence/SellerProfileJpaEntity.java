@@ -23,4 +23,10 @@ public class SellerProfileJpaEntity extends ProfileColumns {
         entity.init(accountUuid, createdAt);
         return entity;
     }
+
+    public static SellerProfileJpaEntity movedFrom(ProfileJpaEntity buyer) {
+        SellerProfileJpaEntity entity = new SellerProfileJpaEntity();
+        entity.copyFrom(buyer);
+        return entity;
+    }
 }

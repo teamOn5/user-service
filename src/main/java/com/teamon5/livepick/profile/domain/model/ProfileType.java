@@ -27,6 +27,19 @@ public enum ProfileType {
         throw new BusinessException(ProfileErrorCode.MYPAGE_FORBIDDEN_ROLE, "role");
     }
 
+    // 프로필 개설 요청의 계정 역할. 없으면 구매자로 연다(auth-service 전환 기간). MANAGER 는 프로필이 없다.
+    public static ProfileType forOpening(String accountRole) {
+        if (accountRole == null || accountRole.isBlank()) {
+            return BUYER;
+        }
+        for (ProfileType type : values()) {
+            if (type.role.equals(accountRole)) {
+                return type;
+            }
+        }
+        throw new BusinessException(ProfileErrorCode.INVALID_ACCOUNT_ROLE, "accountRole");
+    }
+
     public String role() {
         return role;
     }

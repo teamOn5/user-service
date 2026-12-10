@@ -32,4 +32,19 @@ class ProfileTypeTest {
                 .isInstanceOfSatisfying(BusinessException.class,
                         ex -> assertThat(ex.getErrorCode()).isEqualTo(ProfileErrorCode.MYPAGE_FORBIDDEN_ROLE));
     }
+
+    @Test
+    void 개설_역할이_없으면_구매자로_연다() {
+        assertThat(ProfileType.forOpening(null)).isEqualTo(ProfileType.BUYER);
+        assertThat(ProfileType.forOpening("MEMBER")).isEqualTo(ProfileType.BUYER);
+        assertThat(ProfileType.forOpening("SELLER")).isEqualTo(ProfileType.SELLER);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"MANAGER", "ADMIN"})
+    void MANAGER와_모르는_역할로는_프로필을_열지_않는다(String role) {
+        assertThatThrownBy(() -> ProfileType.forOpening(role))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        ex -> assertThat(ex.getErrorCode()).isEqualTo(ProfileErrorCode.INVALID_ACCOUNT_ROLE));
+    }
 }

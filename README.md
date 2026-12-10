@@ -19,7 +19,7 @@
 
 프로필 행 저장과 프로필 아웃박스 기록만 한 트랜잭션이다. 아웃박스 발행, 메일, 계정 서비스 호출은 그 트랜잭션 밖에 둔다. 실패 메시지는 공통 모듈의 `BusinessException`과 `PROFILE` 접두 에러 코드다. 사용자에게는 `errorCode.message()`를 돌려주고, 상세 문자열은 로그에만 남긴다.
 
-구매자 프로필은 `user_profiles`, 판매자 프로필은 `seller_profiles`에 둔다. 닉네임은 두 테이블을 합쳐 하나만 쓸 수 있도록 `profile_nicknames`(PK `nickname`)에 함께 등록한다. 판매자 프로필을 여는 경로는 U-03(개설 시 역할)에서 붙인다.
+구매자 프로필은 `user_profiles`, 판매자 프로필은 `seller_profiles`에 둔다. auth-service가 `POST /internal/profiles`의 `accountRole`(없으면 `MEMBER`)로 어느 쪽에 열지 정한다. 역할 없이 구매자 쪽에 열린 기존 판매자 프로필은 `SELLER`로 처음 쓸 때 판매자 쪽으로 옮긴다. 닉네임은 두 테이블을 합쳐 하나만 쓸 수 있도록 `profile_nicknames`(PK `nickname`)에 함께 등록한다. 배송지 잠금도 두 테이블을 같은 순서(구매자 → 판매자)로 본다.
 
 스키마는 `src/main/resources/db/cmd_profile.sql`이다.
 

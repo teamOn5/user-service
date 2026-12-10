@@ -20,9 +20,10 @@ public class GetProfileService implements GetProfileUseCase {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    // 판매자 프로필을 옮길 수 있어 읽기 전용이 아니다 (LoadProfilePort.lockByAccountUuid).
+    @Transactional
     public ProfileView getMine(AccountUuid accountUuid, ProfileType type) {
-        return loadProfilePort.findByAccountUuid(accountUuid.value(), type)
+        return loadProfilePort.lockByAccountUuid(accountUuid.value(), type)
                 .map(ProfileView::from)
                 .orElseThrow(() -> new BusinessException(ProfileErrorCode.PROFILE_NOT_FOUND, "missing-profile-row"));
     }

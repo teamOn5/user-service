@@ -40,10 +40,16 @@ public class ProfilePersistenceAdapter implements LoadProfilePort, SaveProfilePo
 
     @Override
     public Optional<Profile> lockByAccountUuid(String accountUuid, ProfileType type) {
-        Optional<ProfileColumns> locked = type == ProfileType.SELLER
-                ? sellers.findLockedByAccountUuid(accountUuid).map(ProfileColumns.class::cast)
-                : buyers.findLockedByAccountUuid(accountUuid).map(ProfileColumns.class::cast);
-        return locked.map(entity -> toDomain(entity, type));
+        if (type == ProfileType.BUYER) {
+            return buyers.findLockedByAccountUuid(accountUuid).map(entity -> toDomain(entity, type));
+        }
+        // 구매자 행을 먼저 잠근다. 같은 계정을 동시에 옮기려는 요청은 여기서 줄 서고, 뒤 요청은 옮겨진 판매자 행을 읽는다.
+        Optional<ProfileJpaEntity> misplaced = buyers.findLockedByAccountUuid(accountUuid);
+        Optional<SellerProfileJpaEntity> seller = sellers.findLockedByAccountUuid(accountUuid);
+        if (seller.isEmpty() && misplaced.isPresent()) {
+            seller = Optional.of(moveToSeller(misplaced.get()));
+        }
+        return seller.map(entity -> toDomain(entity, type));
     }
 
     @Override
@@ -80,6 +86,13 @@ public class ProfilePersistenceAdapter implements LoadProfilePort, SaveProfilePo
         return type == ProfileType.SELLER
                 ? sellers.findByAccountUuid(accountUuid).map(ProfileColumns.class::cast)
                 : buyers.findByAccountUuid(accountUuid).map(ProfileColumns.class::cast);
+    }
+
+    private SellerProfileJpaEntity moveToSeller(ProfileJpaEntity buyer) {
+        SellerProfileJpaEntity moved = SellerProfileJpaEntity.movedFrom(buyer);
+        buyers.delete(buyer);
+        buyers.flush();
+        return sellers.saveAndFlush(moved);
     }
 
     private static ProfileColumns create(String accountUuid, ProfileType type, Instant now) {

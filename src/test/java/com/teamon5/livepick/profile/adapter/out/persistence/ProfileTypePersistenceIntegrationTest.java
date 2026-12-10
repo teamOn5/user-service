@@ -14,6 +14,7 @@ import com.teamon5.livepick.profile.domain.vo.ImageRef;
 import com.teamon5.livepick.profile.domain.vo.Nickname;
 import com.teamon5.livepick.support.MySqlIntegrationTest;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,12 +54,12 @@ class ProfileTypePersistenceIntegrationTest extends MySqlIntegrationTest {
 
         assertThat(sellers.findByAccountUuid(account.value())).isPresent();
         assertThat(buyers.findByAccountUuid(account.value())).isEmpty();
-        assertThat(adapter.findByAccountUuid(account.value(), ProfileType.SELLER)).get()
+        assertThat(load(account, ProfileType.SELLER)).get()
                 .satisfies(profile -> {
                     assertThat(profile.type()).isEqualTo(ProfileType.SELLER);
                     assertThat(profile.nickname().value()).isEqualTo(nickname);
                 });
-        assertThat(adapter.findByAccountUuid(account.value(), ProfileType.BUYER)).isEmpty();
+        assertThat(load(account, ProfileType.BUYER)).isEmpty();
     }
 
     @Test
@@ -99,9 +100,13 @@ class ProfileTypePersistenceIntegrationTest extends MySqlIntegrationTest {
                 .extracting(ProfileColumns::getNickname).isEqualTo(renamed);
     }
 
+    private Optional<Profile> load(AccountUuid account, ProfileType type) {
+        return tx.execute(status -> adapter.lockByAccountUuid(account.value(), type));
+    }
+
     private void save(AccountUuid account, ProfileType type, String nickname) {
         tx.executeWithoutResult(status -> {
-            Profile profile = adapter.findByAccountUuid(account.value(), type)
+            Profile profile = adapter.lockByAccountUuid(account.value(), type)
                     .orElseGet(() -> Profile.open(account, type));
             profile.change(Nickname.of(nickname), DisplayName.of("판매 회원"), ImageRef.of(null), Contact.of(null),
                     Instant.now());
