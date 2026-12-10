@@ -23,6 +23,19 @@ spring:
     baseline-on-migrate: true
     baseline-version: 1
 
+common:
+  auth:
+    # 게이트웨이가 넣는 X-Internal-Token 검사. 키는 INTERNAL_TOKEN_SECRET 환경변수(게이트웨이와 같은 값).
+    # 기본 LOG (실패해도 통과, 경고 로그). 게이트웨이 · auth-service(/internal/profiles) 모두 서명하므로 로그 확인 후 ENFORCE.
+    internal-token:
+      mode: ${COMMON_AUTH_INTERNAL_TOKEN_MODE:LOG}
+    # 위에서부터 처음 맞는 규칙 하나만 적용한다.
+    access-rules:
+      - paths: /internal/**
+        access: permit-all
+      - paths: /api/v1/profiles/**
+        access: authenticated
+
 eureka:
   client:
     service-url:

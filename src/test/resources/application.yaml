@@ -24,3 +24,12 @@ eureka:
     fetch-registry: false
     service-url:
       defaultZone: http://localhost:8761/eureka
+
+# main application.yaml 과 같은 접근 규칙 (테스트 리소스가 main yaml 을 덮어쓰므로 여기에도 둔다)
+common:
+  auth:
+    access-rules:
+      - paths: /internal/**
+        access: permit-all
+      - paths: /api/v1/profiles/**
+        access: authenticated
