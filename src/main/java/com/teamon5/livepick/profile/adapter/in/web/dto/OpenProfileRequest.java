@@ -10,7 +10,7 @@ public record OpenProfileRequest(
         @NotBlank String nickname,
         @Schema(description = "표시 이름, 1~50자", example = "홍길동")
         @NotBlank String displayName,
-        @Schema(description = "연락처, 100자 이하·줄바꿈 불가", example = "010-1234-5678")
-        @NotBlank String contact
+        @Schema(description = "연락처(선택), 100자 이하·줄바꿈 불가. 소셜 가입은 보내지 않는다", example = "010-1234-5678")
+        String contact
 ) {
 }

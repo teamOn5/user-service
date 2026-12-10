@@ -84,6 +84,19 @@ class ProfileApiTest {
     }
 
     @Test
+    void 연락처_없이도_프로필을_연다() throws Exception {
+        String accountUuid = UUID.randomUUID().toString();
+
+        mockMvc.perform(post("/internal/profiles")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"accountUuid":"%s","nickname":"%s","displayName":"소셜 회원"}
+                                """.formatted(accountUuid, nickname())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.contact").isEmpty());
+    }
+
+    @Test
     void 게이트웨이_계정_uuid로_조회하고_수정한다() throws Exception {
         String accountUuid = UUID.randomUUID().toString();
         String nickname = nickname();
