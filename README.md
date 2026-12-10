@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | GET | `/api/v1/profiles/me` | 내 프로필 조회 |
 | PATCH | `/api/v1/profiles/me` | 닉네임, 표시 이름, 이미지 참조, 연락처 수정 |
+| PUT | `/api/v1/profiles/me/contact` | 휴대폰 번호 변경 (본인인증 없음, 숫자만 저장) |
 | GET | `/api/v1/profiles/nicknames/availability?nickname=` | 닉네임 사용 가능 확인 (구매자·판매자 합쳐서, 내 닉네임이면 가능) |
 
 - `X-User-Role`로 프로필을 고른다: `MEMBER`(또는 헤더 없음) → 구매자, `SELLER` → 판매자, `MANAGER`·모르는 값 → `403 PROFILE4030`.

@@ -50,3 +50,19 @@ X-User-Role: MEMBER
 GET {{host}}/api/v1/profiles/nicknames/availability?nickname=a
 X-Account-Id: {{accountId}}
 X-User-Role: MEMBER
+
+### 휴대폰 번호 변경 (200, 숫자만 저장)
+PUT {{host}}/api/v1/profiles/me/contact
+X-Account-Id: {{accountId}}
+X-User-Role: MEMBER
+Content-Type: application/json
+
+{ "contact": "010-1234-5678" }
+
+### 휴대폰 번호 변경 - 휴대폰 번호 아님 (400 PROFILE4006)
+PUT {{host}}/api/v1/profiles/me/contact
+X-Account-Id: {{accountId}}
+X-User-Role: MEMBER
+Content-Type: application/json
+
+{ "contact": "02-123-4567" }
