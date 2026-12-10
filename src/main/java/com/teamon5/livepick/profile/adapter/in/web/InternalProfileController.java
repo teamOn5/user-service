@@ -2,6 +2,7 @@ package com.teamon5.livepick.profile.adapter.in.web;
 
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
+import com.teamon5.livepick.profile.adapter.in.web.docs.InternalProfileControllerDocs;
 import com.teamon5.livepick.profile.adapter.in.web.dto.OpenProfileRequest;
 import com.teamon5.livepick.profile.adapter.in.web.dto.ProfileResponse;
 import com.teamon5.livepick.profile.application.port.in.OpenProfileUseCase;
@@ -16,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/internal/profiles")
-public class InternalProfileController {
+public class InternalProfileController implements InternalProfileControllerDocs {
 
     private final OpenProfileUseCase openProfileUseCase;
 
@@ -24,6 +25,7 @@ public class InternalProfileController {
         this.openProfileUseCase = openProfileUseCase;
     }
 
+    @Override
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ApiResponse<ProfileResponse>> open(@Valid @RequestBody OpenProfileRequest request) {
         ProfileView view = openProfileUseCase.open(new OpenProfileUseCase.Command(
