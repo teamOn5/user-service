@@ -21,8 +21,8 @@ public class GetProfileService implements GetProfileUseCase {
 
     @Override
     @Transactional(readOnly = true)
-    public ProfileView getMine(AccountUuid accountUuid) {
-        return loadProfilePort.findByAccountUuid(accountUuid.value(), ProfileType.BUYER)
+    public ProfileView getMine(AccountUuid accountUuid, ProfileType type) {
+        return loadProfilePort.findByAccountUuid(accountUuid.value(), type)
                 .map(ProfileView::from)
                 .orElseThrow(() -> new BusinessException(ProfileErrorCode.PROFILE_NOT_FOUND, "missing-profile-row"));
     }

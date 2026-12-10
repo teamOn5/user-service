@@ -113,6 +113,16 @@ class ProfileApiTest {
                         .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
+                                {"nickname":"%s","displayName":"표시 이름"}
+                                """.formatted(nickname)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ProfileErrorCode.PROFILE_NOT_FOUND.code()));
+
+        saveProfile(accountUuid, nickname(), "가입 이름");
+        mockMvc.perform(patch("/api/v1/profiles/me")
+                        .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
                                 {"nickname":"%s","displayName":"표시 이름","imageRef":"media/1","contact":"010-1","loginId":"plain-user","password":"secret","gradeLabel":"VIP"}
                                 """.formatted(nickname)))
                 .andExpect(status().isOk())
@@ -133,17 +143,35 @@ class ProfileApiTest {
                                 """.formatted(renamed)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.nickname").value(renamed))
+                .andExpect(jsonPath("$.data.imageRef").value("media/1"))
                 .andExpect(jsonPath("$.data.gradeLabel").doesNotExist())
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         org.hamcrest.Matchers.containsString("secret"))));
 
         ListEvents events = eventsOf(accountUuid);
         assertEquals(
-                java.util.List.of(ProfileEvent.OPENED, ProfileEvent.UPDATED),
+                java.util.List.of(ProfileEvent.OPENED, ProfileEvent.UPDATED, ProfileEvent.UPDATED),
                 events.types()
         );
         assertTrue(events.payloads().stream().noneMatch(payload -> payload.contains("password") || payload.contains("secret") || payload.contains("gradeLabel")));
         assertTrue(events.unpublished());
+    }
+
+    @Test
+    void 보낸_값만_바꾼다() throws Exception {
+        String accountUuid = UUID.randomUUID().toString();
+        String nickname = nickname();
+        saveProfile(accountUuid, nickname, "가입 이름");
+
+        mockMvc.perform(patch("/api/v1/profiles/me")
+                        .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"displayName":"새 이름"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.nickname").value(nickname))
+                .andExpect(jsonPath("$.data.displayName").value("새 이름"));
     }
 
     @Test
@@ -152,6 +180,7 @@ class ProfileApiTest {
         String first = UUID.randomUUID().toString();
         String second = UUID.randomUUID().toString();
         saveProfile(first, nickname, "하나");
+        saveProfile(second, nickname(), "둘");
 
         mockMvc.perform(patch("/api/v1/profiles/me")
                         .header(ProfileController.ACCOUNT_ID_HEADER, second)
@@ -203,12 +232,11 @@ class ProfileApiTest {
     }
 
     private void saveProfile(String accountUuid, String nickname, String displayName) throws Exception {
-        mockMvc.perform(patch("/api/v1/profiles/me")
-                        .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
+        mockMvc.perform(post("/internal/profiles")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"nickname":"%s","displayName":"%s","imageRef":null,"contact":null}
-                                """.formatted(nickname, displayName)))
+                                {"accountUuid":"%s","nickname":"%s","displayName":"%s"}
+                                """.formatted(accountUuid, nickname, displayName)))
                 .andExpect(status().isOk());
     }
 

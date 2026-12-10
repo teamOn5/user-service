@@ -8,6 +8,7 @@ import com.teamon5.livepick.profile.adapter.in.web.dto.UpdateProfileRequest;
 import com.teamon5.livepick.profile.application.port.in.GetProfileUseCase;
 import com.teamon5.livepick.profile.application.port.in.UpdateProfileUseCase;
 import com.teamon5.livepick.profile.application.view.ProfileView;
+import com.teamon5.livepick.profile.domain.model.ProfileType;
 import com.teamon5.livepick.profile.domain.vo.AccountUuid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,7 +37,7 @@ public class ProfileController implements ProfileControllerDocs {
     public ResponseEntity<ApiResponse<ProfileResponse>> me(
             @RequestHeader(value = ACCOUNT_ID_HEADER, required = false) String accountId
     ) {
-        ProfileView view = getProfileUseCase.getMine(AccountUuid.parse(accountId));
+        ProfileView view = getProfileUseCase.getMine(AccountUuid.parse(accountId), ProfileType.BUYER);
         return ApiResponses.ok(ProfileResponse.from(view));
     }
 
@@ -48,6 +49,7 @@ public class ProfileController implements ProfileControllerDocs {
     ) {
         ProfileView view = updateProfileUseCase.update(new UpdateProfileUseCase.Command(
                 AccountUuid.parse(accountId),
+                ProfileType.BUYER,
                 request.nickname(),
                 request.displayName(),
                 request.imageRef(),

@@ -39,6 +39,14 @@ public class ProfilePersistenceAdapter implements LoadProfilePort, SaveProfilePo
     }
 
     @Override
+    public Optional<Profile> lockByAccountUuid(String accountUuid, ProfileType type) {
+        Optional<ProfileColumns> locked = type == ProfileType.SELLER
+                ? sellers.findLockedByAccountUuid(accountUuid).map(ProfileColumns.class::cast)
+                : buyers.findLockedByAccountUuid(accountUuid).map(ProfileColumns.class::cast);
+        return locked.map(entity -> toDomain(entity, type));
+    }
+
+    @Override
     public boolean nicknameTakenByOther(String nickname, String accountUuid) {
         return nicknames.existsByNicknameAndAccountUuidNot(nickname, accountUuid);
     }
@@ -55,7 +63,7 @@ public class ProfilePersistenceAdapter implements LoadProfilePort, SaveProfilePo
                 profile.displayName().value(),
                 profile.imageRef().value(),
                 profile.contact().value(),
-                now
+                profile.updatedAt()
         );
         try {
             if (entity instanceof SellerProfileJpaEntity seller) {
@@ -104,7 +112,8 @@ public class ProfilePersistenceAdapter implements LoadProfilePort, SaveProfilePo
                 Nickname.of(entity.getNickname()),
                 DisplayName.of(entity.getDisplayName()),
                 ImageRef.of(entity.getImageRef()),
-                Contact.of(entity.getContact())
+                Contact.of(entity.getContact()),
+                entity.getUpdatedAt()
         );
     }
 }

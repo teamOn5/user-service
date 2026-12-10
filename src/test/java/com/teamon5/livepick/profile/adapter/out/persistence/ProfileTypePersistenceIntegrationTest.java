@@ -13,6 +13,7 @@ import com.teamon5.livepick.profile.domain.vo.DisplayName;
 import com.teamon5.livepick.profile.domain.vo.ImageRef;
 import com.teamon5.livepick.profile.domain.vo.Nickname;
 import com.teamon5.livepick.support.MySqlIntegrationTest;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -102,7 +103,8 @@ class ProfileTypePersistenceIntegrationTest extends MySqlIntegrationTest {
         tx.executeWithoutResult(status -> {
             Profile profile = adapter.findByAccountUuid(account.value(), type)
                     .orElseGet(() -> Profile.open(account, type));
-            profile.change(Nickname.of(nickname), DisplayName.of("판매 회원"), ImageRef.of(null), Contact.of(null));
+            profile.change(Nickname.of(nickname), DisplayName.of("판매 회원"), ImageRef.of(null), Contact.of(null),
+                    Instant.now());
             adapter.save(profile);
         });
     }

@@ -78,4 +78,8 @@ public abstract class ProfileColumns {
     public String getContact() {
         return contact;
     }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
 }
