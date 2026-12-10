@@ -1,0 +1,13 @@
+### 변수 (Gateway 라우트 없음, 서비스에 바로 호출)
+@host = http://localhost:8080
+@accountId = 11111111-1111-4111-8111-111111111111
+@addressId = 22222222-2222-4222-8222-222222222222
+
+### 기본 배송지 조회 (200, 배송지가 없으면 404 ADDRESS4040)
+GET {{host}}/internal/users/{{accountId}}/addresses/default
+
+### 배송지 조회 (200, 없거나 다른 계정 배송지면 404 ADDRESS4040)
+GET {{host}}/internal/users/{{accountId}}/addresses/{{addressId}}
+
+### 계정 uuid 형식 아님 (400 PROFILE4002)
+GET {{host}}/internal/users/not-a-uuid/addresses/default

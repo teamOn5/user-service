@@ -48,3 +48,12 @@ Kafka 주소는 `SPRING_KAFKA_BOOTSTRAP_SERVERS`, 리스너는 `DASHBOARD_CONSUM
 - 같은 계정의 동시 요청은 `user_profiles` 행 `SELECT … FOR UPDATE`로 줄 세운다. 프로필이 없으면 `404 PROFILE4040`.
 - 기본 1개는 DB의 생성 컬럼 `default_owner` UNIQUE로 한 번 더 막는다.
 - `X-User-Role`이 `MANAGER`면 `403 PROFILE4030`. 요청 예시는 `http/address.http`.
+
+주문용 내부 API (Gateway 라우트 없음, order-service가 호출):
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/internal/users/{accountUuid}/addresses/{addressUuid}` | 배송지 조회 |
+| GET | `/internal/users/{accountUuid}/addresses/default` | 기본 배송지 조회 |
+
+응답 필드는 order-service `AddressInfo`와 같다. 요청 예시는 `http/internal-address.http`.
