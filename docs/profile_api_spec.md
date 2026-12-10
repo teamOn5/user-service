@@ -201,7 +201,7 @@ user-service에 만들지 않는다. 경로는 auth-service 담당과 확정한�
 
 | 오류 | 경우 |
 |---|---|
-| `400 ADDRESS4000` | 필드 형식 오류 (필드명은 `errors`) |
+| `400 ADDRESS4000` | 필드 형식 오류 (`errors`는 비어 있다. 틀린 필드명은 서버 로그에만 남는다) |
 | `409 ADDRESS4090` | 이미 3개 |
 
 ### 2-3. 배송지 수정 `PATCH /api/v1/profiles/me/addresses/{addressId}`
@@ -232,6 +232,13 @@ user-service에 만들지 않는다. 경로는 auth-service 담당과 확정한�
 | 오류 | 경우 |
 |---|---|
 | `404 ADDRESS4040` | 없는 배송지, 다른 사람의 배송지 |
+
+### 공통 오류
+
+| 오류 | 경우 |
+|---|---|
+| `403 PROFILE4030` | `X-User-Role`이 `MANAGER` |
+| `404 PROFILE4040` | 프로필이 아직 없는 계정 (계정 잠금 대상 행이 없음) |
 
 ### 동시성
 
