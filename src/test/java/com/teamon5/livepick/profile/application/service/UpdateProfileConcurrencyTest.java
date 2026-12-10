@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.teamon5.livepick.profile.adapter.out.persistence.ProfileOutboxPersistenceAdapter;
 import com.teamon5.livepick.profile.adapter.out.persistence.ProfilePersistenceAdapter;
+import com.teamon5.livepick.profile.application.port.in.ChangeContactUseCase;
 import com.teamon5.livepick.profile.application.port.in.OpenProfileUseCase;
 import com.teamon5.livepick.profile.application.port.in.UpdateProfileUseCase.Command;
 import com.teamon5.livepick.profile.application.view.ProfileView;
@@ -21,6 +22,7 @@ import org.springframework.context.annotation.Import;
 @Import({
         OpenProfileService.class,
         UpdateProfileService.class,
+        ChangeContactService.class,
         GetProfileService.class,
         ProfilePersistenceAdapter.class,
         ProfileOutboxPersistenceAdapter.class
@@ -32,6 +34,9 @@ class UpdateProfileConcurrencyTest extends MySqlIntegrationTest {
 
     @Autowired
     private UpdateProfileService updateProfileService;
+
+    @Autowired
+    private ChangeContactService changeContactService;
 
     @Autowired
     private GetProfileService getProfileService;
@@ -58,6 +63,27 @@ class UpdateProfileConcurrencyTest extends MySqlIntegrationTest {
         assertThat(saved.displayName()).isEqualTo("새 이름");
         assertThat(saved.imageRef()).isEqualTo("profiles/a.png");
         assertThat(saved.contact()).isEqualTo("01012345678");
+    }
+
+    @Test
+    void 번호_변경과_표시_이름_수정이_동시에_와도_둘_다_남는다() throws Exception {
+        AccountUuid account = AccountUuid.parse(UUID.randomUUID().toString());
+        openProfileService.open(new OpenProfileUseCase.Command(account.value(), nickname(), "가입 이름", null));
+        List<Callable<ProfileView>> requests = List.of(
+                () -> changeContactService.change(
+                        new ChangeContactUseCase.Command(account, ProfileType.BUYER, "010-5555-6666")),
+                () -> updateProfileService.update(new Command(account, ProfileType.BUYER, null, "새 이름", null, null)),
+                () -> changeContactService.change(
+                        new ChangeContactUseCase.Command(account, ProfileType.BUYER, "010-5555-6666")),
+                () -> updateProfileService.update(new Command(account, ProfileType.BUYER, null, "새 이름", null, null))
+        );
+
+        List<Throwable> results = ConcurrentRunner.run(requests);
+
+        assertThat(results).containsOnlyNulls();
+        ProfileView saved = getProfileService.getMine(account, ProfileType.BUYER);
+        assertThat(saved.contact()).isEqualTo("01055556666");
+        assertThat(saved.displayName()).isEqualTo("새 이름");
     }
 
     private static String nickname() {

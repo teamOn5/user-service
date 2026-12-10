@@ -1,6 +1,7 @@
 package com.teamon5.livepick.profile.adapter.in.web.docs;
 
 import com.msa.common.web.response.ApiResponse;
+import com.teamon5.livepick.profile.adapter.in.web.dto.ChangeContactRequest;
 import com.teamon5.livepick.profile.adapter.in.web.dto.NicknameAvailabilityResponse;
 import com.teamon5.livepick.profile.adapter.in.web.dto.ProfileResponse;
 import com.teamon5.livepick.profile.adapter.in.web.dto.UpdateProfileRequest;
@@ -91,4 +92,28 @@ public interface ProfileControllerDocs {
                     @ExampleObject(name = "형식에 맞음", value = "구매자01"),
                     @ExampleObject(name = "형식 오류 (400 PROFILE4003)", value = "a")})
             String nickname);
+
+    @Operation(summary = "휴대폰 번호 변경",
+            description = "\"번호 저장\". 본인인증 없이 입력한 번호를 바로 저장한다."
+                    + " 하이픈·공백은 빼고 숫자만 저장하며, 응답 contact도 숫자만 준다.")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+                    description = "변경 성공"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+                    description = "휴대폰 번호 형식 오류·빈 값(PROFILE4006)"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
+                    description = ProfileApiExamples.UNAUTHORIZED),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+                    description = ProfileApiExamples.FORBIDDEN),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+                    description = "이 역할의 프로필이 없음(PROFILE4040)")
+    })
+    ResponseEntity<ApiResponse<ProfileResponse>> changeContact(
+            @Parameter(description = ProfileApiExamples.ACCOUNT_ID_DESCRIPTION, example = ProfileApiExamples.ACCOUNT_ID)
+            String accountId,
+            @Parameter(description = ProfileApiExamples.ROLE_DESCRIPTION, example = "MEMBER") String role,
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(examples = {
+                    @ExampleObject(name = "하이픈 포함 (200, 숫자만 저장)", value = "{ \"contact\": \"010-1234-5678\" }"),
+                    @ExampleObject(name = "휴대폰 번호 아님 (400 PROFILE4006)", value = "{ \"contact\": \"02-123-4567\" }")}))
+            ChangeContactRequest request);
 }
