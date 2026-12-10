@@ -66,7 +66,7 @@
   - 도메인 단위 테스트: 프레임워크 없이 규칙만 검증 (`ProfileTest`)
   - API 테스트: `@SpringBootTest` + MockMvc, 테스트 설정(`src/test/resources/application.yaml`, H2)으로 외부 인프라 없이 (`ProfileApiTest`)
   - 구조 테스트: `ArchitectureTest`. 새 모듈을 만들면 패키지 규칙에 모듈을 추가한다.
-- H2로 확인할 수 없는 것(`FOR UPDATE` 잠금, 생성 컬럼, MySQL 문법 마이그레이션)은 MySQL로 확인한다. Testcontainers 도입은 처음 필요한 이슈(U-08)에서 정한다.
+- H2로 확인할 수 없는 것(`FOR UPDATE` 잠금, 생성 컬럼, MySQL 문법 마이그레이션)은 MySQL 통합 테스트로 확인한다. `support/MySqlIntegrationTest`를 상속하면 Testcontainers MySQL 8.4에 Flyway 마이그레이션을 적용하고 Hibernate `validate`로 뜬다. `./gradlew test`에 Docker가 필요하다.
 
 ### 동시성 테스트
 
