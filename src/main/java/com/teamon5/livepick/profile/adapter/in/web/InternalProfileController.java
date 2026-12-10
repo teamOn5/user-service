@@ -30,6 +30,7 @@ public class InternalProfileController implements InternalProfileControllerDocs 
     public ResponseEntity<ApiResponse<ProfileResponse>> open(@Valid @RequestBody OpenProfileRequest request) {
         ProfileView view = openProfileUseCase.open(new OpenProfileUseCase.Command(
                 request.accountUuid(),
+                request.accountRole(),
                 request.nickname(),
                 request.displayName(),
                 request.contact()

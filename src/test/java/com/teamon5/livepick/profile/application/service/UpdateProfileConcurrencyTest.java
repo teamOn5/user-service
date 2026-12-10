@@ -44,7 +44,8 @@ class UpdateProfileConcurrencyTest extends MySqlIntegrationTest {
     @Test
     void 같은_프로필의_다른_필드를_동시에_고치면_모두_남는다() throws Exception {
         AccountUuid account = AccountUuid.parse(UUID.randomUUID().toString());
-        openProfileService.open(new OpenProfileUseCase.Command(account.value(), nickname(), "가입 이름", null));
+        openProfileService.open(
+                new OpenProfileUseCase.Command(account.value(), null, nickname(), "가입 이름", null));
         String renamed = nickname();
         List<Callable<ProfileView>> requests = List.of(
                 () -> updateProfileService.update(new Command(account, ProfileType.BUYER, renamed, null, null, null)),
@@ -68,7 +69,8 @@ class UpdateProfileConcurrencyTest extends MySqlIntegrationTest {
     @Test
     void 번호_변경과_표시_이름_수정이_동시에_와도_둘_다_남는다() throws Exception {
         AccountUuid account = AccountUuid.parse(UUID.randomUUID().toString());
-        openProfileService.open(new OpenProfileUseCase.Command(account.value(), nickname(), "가입 이름", null));
+        openProfileService.open(
+                new OpenProfileUseCase.Command(account.value(), null, nickname(), "가입 이름", null));
         List<Callable<ProfileView>> requests = List.of(
                 () -> changeContactService.change(
                         new ChangeContactUseCase.Command(account, ProfileType.BUYER, "010-5555-6666")),

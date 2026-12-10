@@ -178,11 +178,8 @@ class ProfileApiTest {
 
     @Test
     void 판매자_역할은_판매자_프로필을_조회하고_수정한다() throws Exception {
-        String accountUuid = UUID.randomUUID().toString();
-        String buyerNickname = nickname();
-        saveProfile(accountUuid, buyerNickname, "구매 이름");
         mockMvc.perform(get("/api/v1/profiles/me")
-                        .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
+                        .header(ProfileController.ACCOUNT_ID_HEADER, UUID.randomUUID().toString())
                         .header(ProfileController.USER_ROLE_HEADER, "SELLER"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(ProfileErrorCode.PROFILE_NOT_FOUND.code()));

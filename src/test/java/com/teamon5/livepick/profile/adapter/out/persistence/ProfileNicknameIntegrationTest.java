@@ -45,7 +45,8 @@ class ProfileNicknameIntegrationTest extends MySqlIntegrationTest {
         String nickname = nickname();
         List<Callable<ProfileView>> requests = IntStream.range(0, 4)
                 .mapToObj(i -> (Callable<ProfileView>) () -> openProfileService.open(
-                        new OpenProfileUseCase.Command(UUID.randomUUID().toString(), nickname, "회원", null)))
+                        new OpenProfileUseCase.Command(
+                                UUID.randomUUID().toString(), null, nickname, "회원", null)))
                 .toList();
 
         List<Throwable> results = ConcurrentRunner.run(requests);
@@ -62,12 +63,12 @@ class ProfileNicknameIntegrationTest extends MySqlIntegrationTest {
         String before = nickname();
         String after = nickname();
         AccountUuid first = AccountUuid.parse(UUID.randomUUID().toString());
-        openProfileService.open(new OpenProfileUseCase.Command(first.value(), before, "회원", null));
+        openProfileService.open(new OpenProfileUseCase.Command(first.value(), null, before, "회원", null));
 
         updateProfileService.update(
                 new UpdateProfileUseCase.Command(first, ProfileType.BUYER, after, "회원", null, null));
         ProfileView second = openProfileService.open(
-                new OpenProfileUseCase.Command(UUID.randomUUID().toString(), before, "회원", null));
+                new OpenProfileUseCase.Command(UUID.randomUUID().toString(), null, before, "회원", null));
 
         assertThat(second.nickname()).isEqualTo(before);
         assertThat(nicknames.findById(after)).get()
@@ -80,7 +81,7 @@ class ProfileNicknameIntegrationTest extends MySqlIntegrationTest {
     void 같은_닉네임으로_다시_저장하면_그대로_둔다() {
         String nickname = nickname();
         AccountUuid account = AccountUuid.parse(UUID.randomUUID().toString());
-        openProfileService.open(new OpenProfileUseCase.Command(account.value(), nickname, "회원", null));
+        openProfileService.open(new OpenProfileUseCase.Command(account.value(), null, nickname, "회원", null));
 
         ProfileView view = updateProfileService.update(
                 new UpdateProfileUseCase.Command(account, ProfileType.BUYER, nickname, "새 이름", null, null));
@@ -93,10 +94,11 @@ class ProfileNicknameIntegrationTest extends MySqlIntegrationTest {
     @Test
     void 다른_계정이_쓰는_닉네임으로_바꾸면_409() {
         String taken = nickname();
-        openProfileService.open(new OpenProfileUseCase.Command(UUID.randomUUID().toString(), taken, "회원", null));
+        openProfileService.open(
+                new OpenProfileUseCase.Command(UUID.randomUUID().toString(), null, taken, "회원", null));
         AccountUuid account = AccountUuid.parse(UUID.randomUUID().toString());
         String mine = nickname();
-        openProfileService.open(new OpenProfileUseCase.Command(account.value(), mine, "회원", null));
+        openProfileService.open(new OpenProfileUseCase.Command(account.value(), null, mine, "회원", null));
 
         assertThatThrownBy(() -> updateProfileService.update(
                 new UpdateProfileUseCase.Command(account, ProfileType.BUYER, taken, "회원", null, null)))

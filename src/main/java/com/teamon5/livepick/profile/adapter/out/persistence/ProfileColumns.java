@@ -45,6 +45,16 @@ public abstract class ProfileColumns {
         this.updatedAt = createdAt;
     }
 
+    protected void copyFrom(ProfileColumns other) {
+        this.accountUuid = other.accountUuid;
+        this.nickname = other.nickname;
+        this.displayName = other.displayName;
+        this.imageRef = other.imageRef;
+        this.contact = other.contact;
+        this.createdAt = other.createdAt;
+        this.updatedAt = other.updatedAt;
+    }
+
     public void apply(
             String nickname,
             String displayName,

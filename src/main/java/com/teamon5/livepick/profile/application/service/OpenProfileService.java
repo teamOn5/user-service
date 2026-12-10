@@ -40,12 +40,17 @@ public class OpenProfileService implements OpenProfileUseCase {
     @Transactional
     public ProfileView open(Command command) {
         AccountUuid accountUuid = AccountUuid.parse(command.accountUuid());
-        Optional<Profile> existing = loadProfilePort.findByAccountUuid(accountUuid.value(), ProfileType.BUYER);
+        ProfileType type = ProfileType.forOpening(command.accountRole());
+        Optional<Profile> existing = loadProfilePort.findByAccountUuid(accountUuid.value(), type);
+        if (existing.isEmpty() && type == ProfileType.SELLER
+                && loadProfilePort.findByAccountUuid(accountUuid.value(), ProfileType.BUYER).isPresent()) {
+            existing = loadProfilePort.lockByAccountUuid(accountUuid.value(), type);
+        }
         if (existing.isPresent()) {
             return ProfileView.from(existing.get());
         }
         Instant now = Instant.now();
-        Profile profile = Profile.open(accountUuid, ProfileType.BUYER);
+        Profile profile = Profile.open(accountUuid, type);
         profile.change(
                 Nickname.of(command.nickname()),
                 DisplayName.of(command.displayName()),
