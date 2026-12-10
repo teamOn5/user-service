@@ -80,6 +80,21 @@ class ArchitectureTest {
                 .and().haveName("add")
                 .should().beAnnotatedWith(Transactional.class)
                 .check(importedClasses);
+        methods()
+                .that().areDeclaredInClassesThat().haveSimpleName("UpdateAddressService")
+                .and().haveName("update")
+                .should().beAnnotatedWith(Transactional.class)
+                .check(importedClasses);
+        methods()
+                .that().areDeclaredInClassesThat().haveSimpleName("DeleteAddressService")
+                .and().haveName("delete")
+                .should().beAnnotatedWith(Transactional.class)
+                .check(importedClasses);
+        methods()
+                .that().areDeclaredInClassesThat().haveSimpleName("ChangeDefaultAddressService")
+                .and().haveName("changeDefault")
+                .should().beAnnotatedWith(Transactional.class)
+                .check(importedClasses);
     }
 
     @Test
