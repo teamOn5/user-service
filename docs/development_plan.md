@@ -57,7 +57,7 @@
 |---|---|---|---|---|---|---|
 | U-01 | 0. 기반 | docs : order-service 기준 에이전트 규칙·컨벤션 문서와 마이페이지 API 명세 추가 | - | - | 완료 | #38 |
 | U-02 | 1. 프로필 분리 | feat : 판매자 프로필 테이블(V5)과 닉네임 공용 등록 | U-01 | - | 완료 | #55 |
-| U-03 | 1. 프로필 분리 | feat : 프로필 개설 내부 API에 계정 역할 추가 | U-02 | AU-6 | 진행 | #66 |
+| U-03 | 1. 프로필 분리 | feat : 프로필 개설 내부 API에 계정 역할 추가 | U-02 | AU-6 | 완료 | #66 |
 | U-04 | 1. 프로필 분리 | feat : 내 프로필 조회·수정 역할 분기와 응답 확장 (부분 수정) | U-02 | - | 완료 | #59 |
 | U-05 | 2. 개인정보 수정 | feat : 닉네임 사용 가능 확인 API | U-02 | - | 완료 | #62 |
 | U-06 | 2. 개인정보 수정 | feat : 휴대폰 번호 변경 API | U-04 | - | 완료 | #64 |
@@ -354,7 +354,7 @@ auth 탈퇴 이벤트를 받아 이 서비스의 개인정보를 지운다.
 | AU-3 | auth-service | `GET /api/v1/auth/me` (loginId, email, createdAt, socialProvider) | 개인정보 수정의 로그인 아이디·계정 생성일·현재 이메일 |
 | AU-4 | auth-service | 이메일 변경 8자리 코드 발송·확인 API | 이메일 변경 (가입 이메일 코드 로직 재사용) |
 | AU-5 | auth-service | `PATCH /api/v1/auth/password` 규칙이 화면 기준(8자 이상, 공백 없음, 대/소문자·숫자·특수문자 중 3종류 이상)과 같은지 확인 | 비밀번호 변경 |
-| AU-6 | auth-service | 프로필 개설 요청에 `accountRole` 추가 | U-03 |
+| AU-6 | auth-service | 프로필 개설 요청에 `accountRole` 추가 (완료, auth-service#29) | U-03 |
 | LV-1 | live-service | `LiveStarted`, `LiveEnded` 이벤트 발행 (`live.events`, shopUuid 포함) | U-13, ON AIR 필터 |
 | SH-1 | shop-service | `GET /api/v1/shop/subscriptions/me` 응답에 방송 중 여부 (LV-1 이후) | 구독 피드 "ON AIR만 보기" |
 | NT-1 | notification-service | 미확인 알림 수 API 확인 | 미확인 알림 카드 |
