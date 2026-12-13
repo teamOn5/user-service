@@ -19,6 +19,7 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:mysql://notification-mysql:3306/cmd_profile?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
       - SPRING_DATASOURCE_USERNAME=root
       - SPRING_DATASOURCE_PASSWORD=root
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka:8761/eureka/
       - EUREKA_INSTANCE_IP_ADDRESS=192.168.10.141
       - EUREKA_INSTANCE_NON_SECURE_PORT=8085

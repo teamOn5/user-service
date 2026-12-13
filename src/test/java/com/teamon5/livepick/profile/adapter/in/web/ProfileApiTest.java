@@ -13,10 +13,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.teamon5.livepick.profile.adapter.out.persistence.ProfileJpaEntity;
 import com.teamon5.livepick.profile.adapter.out.persistence.ProfileOutboxJpaEntity;
 import com.teamon5.livepick.profile.adapter.out.persistence.ProfileOutboxJpaRepository;
-import com.teamon5.livepick.profile.application.port.in.CopyGradeLabelUseCase;
+import com.teamon5.livepick.profile.adapter.out.persistence.SellerProfileJpaEntity;
+import com.teamon5.livepick.profile.adapter.out.persistence.SellerProfileJpaRepository;
 import com.teamon5.livepick.profile.domain.event.ProfileEvent;
 import com.teamon5.livepick.profile.domain.exception.ProfileErrorCode;
-import com.teamon5.livepick.profile.domain.vo.AccountUuid;
 import jakarta.persistence.EntityManager;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,13 +35,13 @@ class ProfileApiTest {
     private WebApplicationContext context;
 
     @Autowired
-    private CopyGradeLabelUseCase copyGradeLabelUseCase;
-
-    @Autowired
     private ProfileOutboxJpaRepository outbox;
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private SellerProfileJpaRepository sellers;
 
     private MockMvc mockMvc;
 
@@ -89,6 +89,19 @@ class ProfileApiTest {
     }
 
     @Test
+    void 연락처_없이도_프로필을_연다() throws Exception {
+        String accountUuid = UUID.randomUUID().toString();
+
+        mockMvc.perform(post("/internal/profiles")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"accountUuid":"%s","nickname":"%s","displayName":"소셜 회원"}
+                                """.formatted(accountUuid, nickname())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.contact").isEmpty());
+    }
+
+    @Test
     void 게이트웨이_계정_uuid로_조회하고_수정한다() throws Exception {
         String accountUuid = UUID.randomUUID().toString();
         String nickname = nickname();
@@ -105,6 +118,16 @@ class ProfileApiTest {
                         .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
+                                {"nickname":"%s","displayName":"표시 이름"}
+                                """.formatted(nickname)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ProfileErrorCode.PROFILE_NOT_FOUND.code()));
+
+        saveProfile(accountUuid, nickname(), "가입 이름");
+        mockMvc.perform(patch("/api/v1/profiles/me")
+                        .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
                                 {"nickname":"%s","displayName":"표시 이름","imageRef":"media/1","contact":"010-1","loginId":"plain-user","password":"secret","gradeLabel":"VIP"}
                                 """.formatted(nickname)))
                 .andExpect(status().isOk())
@@ -112,11 +135,10 @@ class ProfileApiTest {
                 .andExpect(jsonPath("$.data.accountUuid").value(accountUuid))
                 .andExpect(jsonPath("$.data.nickname").value(nickname))
                 .andExpect(jsonPath("$.data.contact").value("010-1"))
-                .andExpect(jsonPath("$.data.gradeLabel").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.data.gradeLabel").doesNotExist())
                 .andExpect(jsonPath("$.data.password").doesNotExist())
                 .andExpect(jsonPath("$.data.loginId").doesNotExist());
 
-        copyGradeLabelUseCase.copy(AccountUuid.parse(accountUuid), "GOLD");
         String renamed = nickname();
         mockMvc.perform(patch("/api/v1/profiles/me?loginId=plain-user")
                         .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
@@ -126,17 +148,96 @@ class ProfileApiTest {
                                 """.formatted(renamed)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.nickname").value(renamed))
-                .andExpect(jsonPath("$.data.gradeLabel").value("GOLD"))
+                .andExpect(jsonPath("$.data.imageRef").value("media/1"))
+                .andExpect(jsonPath("$.data.gradeLabel").doesNotExist())
                 .andExpect(content().string(org.hamcrest.Matchers.not(
                         org.hamcrest.Matchers.containsString("secret"))));
 
         ListEvents events = eventsOf(accountUuid);
         assertEquals(
-                java.util.List.of(ProfileEvent.OPENED, ProfileEvent.GRADE_LABEL_COPIED, ProfileEvent.UPDATED),
+                java.util.List.of(ProfileEvent.OPENED, ProfileEvent.UPDATED, ProfileEvent.UPDATED),
                 events.types()
         );
-        assertTrue(events.payloads().stream().noneMatch(payload -> payload.contains("password") || payload.contains("secret")));
+        assertTrue(events.payloads().stream().noneMatch(payload -> payload.contains("password") || payload.contains("secret") || payload.contains("gradeLabel")));
         assertTrue(events.unpublished());
+    }
+
+    @Test
+    void 구매자_응답에_역할과_수정_시각을_준다() throws Exception {
+        String accountUuid = UUID.randomUUID().toString();
+        saveProfile(accountUuid, nickname(), "가입 이름");
+
+        mockMvc.perform(get("/api/v1/profiles/me")
+                        .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
+                        .header(ProfileController.USER_ROLE_HEADER, "MEMBER"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.role").value("MEMBER"))
+                .andExpect(jsonPath("$.data.updatedAt").isString())
+                .andExpect(jsonPath("$.data.imageUrl").isEmpty());
+    }
+
+    @Test
+    void 판매자_역할은_판매자_프로필을_조회하고_수정한다() throws Exception {
+        mockMvc.perform(get("/api/v1/profiles/me")
+                        .header(ProfileController.ACCOUNT_ID_HEADER, UUID.randomUUID().toString())
+                        .header(ProfileController.USER_ROLE_HEADER, "SELLER"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(ProfileErrorCode.PROFILE_NOT_FOUND.code()));
+
+        String sellerAccount = UUID.randomUUID().toString();
+        SellerProfileJpaEntity seller = SellerProfileJpaEntity.create(sellerAccount, java.time.Instant.now());
+        seller.apply(nickname(), "판매 이름", null, null, java.time.Instant.now());
+        sellers.saveAndFlush(seller);
+
+        mockMvc.perform(patch("/api/v1/profiles/me")
+                        .header(ProfileController.ACCOUNT_ID_HEADER, sellerAccount)
+                        .header(ProfileController.USER_ROLE_HEADER, "SELLER")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"displayName":"새 가게 이름"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.role").value("SELLER"))
+                .andExpect(jsonPath("$.data.displayName").value("새 가게 이름"));
+        assertEquals("새 가게 이름", sellers.findByAccountUuid(sellerAccount).orElseThrow().getDisplayName());
+    }
+
+    @Test
+    void MANAGER와_모르는_역할은_403() throws Exception {
+        String accountUuid = UUID.randomUUID().toString();
+        saveProfile(accountUuid, nickname(), "가입 이름");
+
+        mockMvc.perform(get("/api/v1/profiles/me")
+                        .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
+                        .header(ProfileController.USER_ROLE_HEADER, "MANAGER"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(ProfileErrorCode.MYPAGE_FORBIDDEN_ROLE.code()));
+        mockMvc.perform(patch("/api/v1/profiles/me")
+                        .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
+                        .header(ProfileController.USER_ROLE_HEADER, "ADMIN")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"displayName":"새 이름"}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(ProfileErrorCode.MYPAGE_FORBIDDEN_ROLE.code()));
+    }
+
+    @Test
+    void 보낸_값만_바꾼다() throws Exception {
+        String accountUuid = UUID.randomUUID().toString();
+        String nickname = nickname();
+        saveProfile(accountUuid, nickname, "가입 이름");
+
+        mockMvc.perform(patch("/api/v1/profiles/me")
+                        .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"displayName":"새 이름"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.nickname").value(nickname))
+                .andExpect(jsonPath("$.data.displayName").value("새 이름"));
     }
 
     @Test
@@ -145,6 +246,7 @@ class ProfileApiTest {
         String first = UUID.randomUUID().toString();
         String second = UUID.randomUUID().toString();
         saveProfile(first, nickname, "하나");
+        saveProfile(second, nickname(), "둘");
 
         mockMvc.perform(patch("/api/v1/profiles/me")
                         .header(ProfileController.ACCOUNT_ID_HEADER, second)
@@ -182,25 +284,25 @@ class ProfileApiTest {
         var names = entityManager.getMetamodel().getEntities().stream()
                 .map(entity -> entity.getName())
                 .toList();
-        assertEquals(java.util.List.of("ProfileJpaEntity", "ProfileOutboxJpaEntity"),
-                names.stream().sorted().toList());
+        assertTrue(names.containsAll(java.util.List.of("ProfileJpaEntity", "ProfileOutboxJpaEntity")));
+        assertTrue(names.stream().noneMatch(name -> name.startsWith("User") || name.contains("Password")
+                || name.contains("Token") || name.contains("Grade")), names.toString());
         var columns = entityManager.getMetamodel().entity(ProfileJpaEntity.class).getAttributes().stream()
                 .map(attribute -> attribute.getName())
                 .toList();
         assertFalse(columns.contains("passwordHash"));
         assertFalse(columns.contains("loginId"));
-        assertTrue(columns.contains("gradeLabel"));
+        assertFalse(columns.contains("gradeLabel"));
         assertTrue(columns.contains("contact"));
         assertTrue(columns.contains("accountUuid"));
     }
 
     private void saveProfile(String accountUuid, String nickname, String displayName) throws Exception {
-        mockMvc.perform(patch("/api/v1/profiles/me")
-                        .header(ProfileController.ACCOUNT_ID_HEADER, accountUuid)
+        mockMvc.perform(post("/internal/profiles")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"nickname":"%s","displayName":"%s","imageRef":null,"contact":null}
-                                """.formatted(nickname, displayName)))
+                                {"accountUuid":"%s","nickname":"%s","displayName":"%s"}
+                                """.formatted(accountUuid, nickname, displayName)))
                 .andExpect(status().isOk());
     }
 

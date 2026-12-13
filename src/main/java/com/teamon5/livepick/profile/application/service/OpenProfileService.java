@@ -9,6 +9,7 @@ import com.teamon5.livepick.profile.application.view.ProfileView;
 import com.teamon5.livepick.profile.domain.event.ProfileEvent;
 import com.teamon5.livepick.profile.domain.exception.ProfileErrorCode;
 import com.teamon5.livepick.profile.domain.model.Profile;
+import com.teamon5.livepick.profile.domain.model.ProfileType;
 import com.teamon5.livepick.profile.domain.vo.AccountUuid;
 import com.teamon5.livepick.profile.domain.vo.Contact;
 import com.teamon5.livepick.profile.domain.vo.DisplayName;
@@ -39,25 +40,29 @@ public class OpenProfileService implements OpenProfileUseCase {
     @Transactional
     public ProfileView open(Command command) {
         AccountUuid accountUuid = AccountUuid.parse(command.accountUuid());
-        Optional<Profile> existing = loadProfilePort.findByAccountUuid(accountUuid.value());
+        ProfileType type = ProfileType.forOpening(command.accountRole());
+        Optional<Profile> existing = loadProfilePort.findByAccountUuid(accountUuid.value(), type);
+        if (existing.isEmpty() && type == ProfileType.SELLER
+                && loadProfilePort.findByAccountUuid(accountUuid.value(), ProfileType.BUYER).isPresent()) {
+            existing = loadProfilePort.lockByAccountUuid(accountUuid.value(), type);
+        }
         if (existing.isPresent()) {
             return ProfileView.from(existing.get());
         }
-        if (command.contact() == null || command.contact().isBlank()) {
-            throw new BusinessException(ProfileErrorCode.INVALID_CONTACT, "contact required");
-        }
-        Profile profile = Profile.open(accountUuid);
+        Instant now = Instant.now();
+        Profile profile = Profile.open(accountUuid, type);
         profile.change(
                 Nickname.of(command.nickname()),
                 DisplayName.of(command.displayName()),
                 null,
-                Contact.of(command.contact())
+                Contact.of(command.contact()),
+                now
         );
         if (loadProfilePort.nicknameTakenByOther(profile.nickname().value(), accountUuid.value())) {
             throw new BusinessException(ProfileErrorCode.DUPLICATE_NICKNAME, profile.nickname().value());
         }
         saveProfilePort.save(profile);
-        profileOutboxPort.append(ProfileEvent.opened(profile, Instant.now()));
+        profileOutboxPort.append(ProfileEvent.opened(profile, now));
         return ProfileView.from(profile);
     }
 }

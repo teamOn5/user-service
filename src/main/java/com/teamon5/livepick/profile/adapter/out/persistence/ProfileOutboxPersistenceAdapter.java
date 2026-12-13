@@ -30,7 +30,6 @@ public class ProfileOutboxPersistenceAdapter implements ProfileOutboxPort {
                 + ",\"nickname\":" + quote(event.nickname())
                 + ",\"displayName\":" + quote(event.displayName())
                 + ",\"imageRef\":" + quote(event.imageRef())
-                + ",\"gradeLabel\":" + quote(event.gradeLabel())
                 + ",\"contact\":" + quote(event.contact())
                 + "}";
     }

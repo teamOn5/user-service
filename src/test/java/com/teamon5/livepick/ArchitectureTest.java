@@ -7,8 +7,10 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
 import com.teamon5.livepick.profile.adapter.out.persistence.ProfileJpaRepository;
+import com.teamon5.livepick.profile.adapter.out.persistence.SellerProfileJpaRepository;
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
@@ -28,10 +30,10 @@ class ArchitectureTest {
     @Test
     void domainDoesNotKnowJpaOrWeb() {
         ArchRule rule = noClasses()
-                .that().resideInAPackage("..profile.domain..")
+                .that().resideInAnyPackage("..profile.domain..", "..dashboard.domain..", "..address.domain..")
                 .should().dependOnClassesThat().resideInAnyPackage(
-                        "..profile.application..",
-                        "..profile.adapter..",
+                        "..application..",
+                        "..adapter..",
                         "jakarta.persistence..",
                         "org.springframework.web..",
                         "org.springframework.data..",
@@ -43,16 +45,18 @@ class ArchitectureTest {
     @Test
     void applicationDoesNotDependOnAdapters() {
         ArchRule rule = noClasses()
-                .that().resideInAPackage("..profile.application..")
-                .should().dependOnClassesThat().resideInAnyPackage("..profile.adapter..");
+                .that().resideInAnyPackage(
+                        "..profile.application..", "..dashboard.application..", "..address.application..")
+                .should().dependOnClassesThat().resideInAnyPackage("..adapter..");
         rule.check(importedClasses);
     }
 
     @Test
     void controllerDoesNotCallRepository() {
         ArchRule rule = noClasses()
-                .that().resideInAPackage("..profile.adapter.in..")
-                .should().dependOnClassesThat().resideInAnyPackage("..profile.adapter.out..");
+                .that().resideInAnyPackage(
+                        "..profile.adapter.in..", "..dashboard.adapter.in..", "..address.adapter.in..")
+                .should().dependOnClassesThat().resideInAnyPackage("..adapter.out..");
         rule.check(importedClasses);
     }
 
@@ -64,13 +68,33 @@ class ArchitectureTest {
                 .should().beAnnotatedWith(Transactional.class)
                 .check(importedClasses);
         methods()
-                .that().areDeclaredInClassesThat().haveSimpleName("CopyGradeLabelService")
-                .and().haveName("copy")
+                .that().areDeclaredInClassesThat().haveSimpleName("ApplyDashboardEventService")
+                .and().haveName("apply")
                 .should().beAnnotatedWith(Transactional.class)
                 .check(importedClasses);
         methods()
                 .that().areDeclaredInClassesThat().haveSimpleName("OpenProfileService")
                 .and().haveName("open")
+                .should().beAnnotatedWith(Transactional.class)
+                .check(importedClasses);
+        methods()
+                .that().areDeclaredInClassesThat().haveSimpleName("AddAddressService")
+                .and().haveName("add")
+                .should().beAnnotatedWith(Transactional.class)
+                .check(importedClasses);
+        methods()
+                .that().areDeclaredInClassesThat().haveSimpleName("UpdateAddressService")
+                .and().haveName("update")
+                .should().beAnnotatedWith(Transactional.class)
+                .check(importedClasses);
+        methods()
+                .that().areDeclaredInClassesThat().haveSimpleName("DeleteAddressService")
+                .and().haveName("delete")
+                .should().beAnnotatedWith(Transactional.class)
+                .check(importedClasses);
+        methods()
+                .that().areDeclaredInClassesThat().haveSimpleName("ChangeDefaultAddressService")
+                .and().haveName("changeDefault")
                 .should().beAnnotatedWith(Transactional.class)
                 .check(importedClasses);
     }
@@ -81,20 +105,23 @@ class ArchitectureTest {
             String simpleName = javaClass.getSimpleName().toLowerCase();
             assertTrue(!simpleName.contains("jwt") && !simpleName.contains("otp")
                     && !simpleName.contains("password") && !simpleName.contains("refreshtoken")
-                    && !simpleName.contains("gradeassignment"), javaClass.getName());
+                    && !simpleName.contains("gradeassignment")
+                    && !simpleName.contains("gradelabel"), javaClass.getName());
             for (JavaField field : javaClass.getFields()) {
                 String fieldName = field.getName().toLowerCase();
                 assertTrue(!fieldName.contains("password") && !fieldName.contains("refreshtoken")
-                        && !fieldName.contains("otp"), javaClass.getName() + "." + field.getName());
+                        && !fieldName.contains("otp") && !fieldName.contains("gradelabel"), javaClass.getName() + "." + field.getName());
             }
         }
     }
 
     @Test
     void profileLookupUsesAccountUuidOnly() {
-        Set<String> names = Arrays.stream(ProfileJpaRepository.class.getDeclaredMethods())
-                .map(Method::getName)
-                .collect(Collectors.toSet());
-        assertEquals(Set.of("findByAccountUuid", "existsByNicknameAndAccountUuidNot"), names);
+        for (Class<?> repository : List.of(ProfileJpaRepository.class, SellerProfileJpaRepository.class)) {
+            Set<String> names = Arrays.stream(repository.getDeclaredMethods())
+                    .map(Method::getName)
+                    .collect(Collectors.toSet());
+            assertEquals(Set.of("findByAccountUuid", "findLockedByAccountUuid"), names, repository.getSimpleName());
+        }
     }
 }

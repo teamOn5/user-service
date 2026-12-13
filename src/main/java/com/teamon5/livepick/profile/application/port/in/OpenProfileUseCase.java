@@ -6,6 +6,6 @@ public interface OpenProfileUseCase {
 
     ProfileView open(Command command);
 
-    record Command(String accountUuid, String nickname, String displayName, String contact) {
+    record Command(String accountUuid, String accountRole, String nickname, String displayName, String contact) {
     }
 }
